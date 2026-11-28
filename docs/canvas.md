@@ -16,6 +16,14 @@
 | `tools/hyperframes/` | 锁定 hyperframes 0.9.43、gsap 3.14.2、katex 0.19.1 |
 | `examples/canvas/` | `eigen-intro`（特征向量入门，55.5 秒）、`eigen-derive`（特征值求解推导，与 ManimGL 版同一配音） |
 
+## 真 LaTeX 公式（探索中）
+
+`src/manimind/canvas/texsvg.py` 把用 `[[部分名:内容]]` 标记的公式交给 TinyTeX 的 latex 和 dvisvgm 编译，按 ManimGL 的颜色标签法保留每个字形属于哪个部分，输出字形轮廓数据（`python -m manimind.canvas.texsvg formulas.json tex-data.js`）。`assets/texpaths.js` 的 `E.TexFormulas` 与 KaTeX 版 `E.Formulas` 接口相同，并且支持先描边后填色的写入和不同字形之间的轮廓变形。示例：`examples/canvas/eigen-derive-tex`。
+
+## ManimGL 素材层
+
+`scene.json` 的 `layers` 里可以放视频层 `{"type": "video", "id", "src", "start", "duration", "x", "y", "width", "height"}`，按顺序夹在画布之间。素材用 ManimGL 渲染成透明背景（`-t --vcodec qtrle --pix_fmt argb`），再转成 VP9 透明 WebM（`-c:v libvpx-vp9 -pix_fmt yuva420p`）。HyperFrames 自己逐帧抽取、对时；截取检查工程里视频起点和素材偏移会自动换算。示例：`examples/canvas/eigen-3d`。
+
 ## 准备
 
 ```bash

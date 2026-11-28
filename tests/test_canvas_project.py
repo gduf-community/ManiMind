@@ -48,3 +48,22 @@ def test_audio_resolves_against_the_repository_and_is_hashed(tmp_path):
     assert tracks[0]["start"] == 1.5 and tracks[0]["volume"] == 1.0 and len(tracks[0]["sha256"]) == 64
     with pytest.raises(FileNotFoundError):
         project.resolve_audio({"audio": [{"src": "outputs/does-not-exist.wav", "start": 0}]})
+
+
+def test_video_layer_is_timed_and_shifted_for_span_projects(tmp_path):
+    scene = tmp_path / "scene"
+    scene.mkdir()
+    clip = tmp_path / "clip.webm"
+    clip.write_bytes(b"\x1aE\xdf\xa3")
+    (scene / "s.js").write_text("window.createFilm = () => ({ duration: 10, seek() {} });", encoding="utf-8")
+    (scene / "scene.json").write_text(json.dumps({
+        "id": "v", "duration": 10, "scripts": ["s.js"],
+        "layers": [{"type": "canvas", "id": "c"},
+                   {"type": "video", "id": "m", "src": str(clip), "start": 2.0, "duration": 6.0, "x": 10, "y": 20,
+                    "width": 800, "height": 450}]}), encoding="utf-8")
+    project.assemble(scene, tmp_path / "full")
+    full = (tmp_path / "full/index.html").read_text(encoding="utf-8")
+    assert 'data-start="2.000" data-duration="6.000" data-media-start="0.000"' in full and "media/m.webm" in full
+    project.assemble(scene, tmp_path / "span", span=(4.0, 5.0))
+    span = (tmp_path / "span/index.html").read_text(encoding="utf-8")
+    assert 'data-start="0.000" data-duration="1.000" data-media-start="2.000"' in span   # same film time, same frame

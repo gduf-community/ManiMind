@@ -49,9 +49,12 @@ def read_scene(scene_dir: Path) -> dict:
     if not (isinstance(scene.get("duration"), (int, float)) and scene["duration"] > 0):
         raise ValueError("scene.json duration must be a positive number of seconds")
     layers = scene.get("layers") or []
-    if not layers or any(l.get("type") not in ("canvas", "fx") or not re.fullmatch(r"[A-Za-z][\w-]*", l.get("id", ""))
+    if not layers or any(l.get("type") not in ("canvas", "fx", "video") or not re.fullmatch(r"[A-Za-z][\w-]*", l.get("id", ""))
                          for l in layers):
-        raise ValueError("scene.json layers must be canvas/fx entries with simple ids")
+        raise ValueError("scene.json layers must be canvas/fx/video entries with simple ids")
+    for l in layers:
+        if l["type"] == "video" and not all(k in l for k in ("src", "start", "duration")):
+            raise ValueError(f"video layer {l['id']} needs src, start and duration")
     for name in scene.get("scripts", []):
         if Path(name).is_absolute() or ".." in Path(name).parts or not (scene_dir / name).is_file():
             raise ValueError(f"scene script missing or outside the scene directory: {name}")
@@ -103,6 +106,14 @@ def assemble(scene_dir, project_dir, span=None) -> dict:
     (project_dir / "scene").mkdir()
     for name in scene.get("scripts", []):
         shutil.copy2(scene_dir / name, project_dir / "scene" / Path(name).name)
+    for layer in scene["layers"]:
+        if layer["type"] == "video":
+            src = Path(layer["src"])
+            src = src if src.is_absolute() else REPO / src
+            if not src.is_file():
+                raise FileNotFoundError(f"video layer source not found: {src}")
+            (project_dir / "media").mkdir(exist_ok=True)
+            shutil.copy2(src, project_dir / "media" / f"{layer['id']}{src.suffix}")
     (project_dir / "index.html").write_text(_index(scene, span), encoding="utf-8")
     files = sorted(p for p in project_dir.rglob("*") if p.is_file())
     return {"scene": scene["id"], "duration": scene["duration"], "span": list(span) if span else None,
@@ -115,9 +126,23 @@ def _index(scene, span=None) -> str:
         raise ValueError("span must lie inside the film")
     duration = round(end - offset, 3)
     bg = html.escape(scene.get("background", "#101416"))
-    layers = "\n".join(
-        f'  <canvas id="{l["id"]}" width="1920" height="1080"></canvas>' if l["type"] == "canvas"
-        else f'  <div id="{l["id"]}" class="mm-fx"></div>' for l in scene["layers"])
+    def layer_html(k, l):
+        if l["type"] == "canvas":
+            return f'  <canvas id="{l["id"]}" width="1920" height="1080"></canvas>'
+        if l["type"] == "fx":
+            return f'  <div id="{l["id"]}" class="mm-fx"></div>'
+        # Video layer (e.g. a ManimGL alpha render): HyperFrames extracts and places its frames itself.
+        start, media_start = float(l["start"]) - offset, float(l.get("media_start", 0.0))
+        if start < 0:
+            media_start, start = media_start - start, 0.0
+        clip = min(float(l["duration"]) - (float(l["start"]) - offset - start), duration - start)
+        box = f'left:{l.get("x", 0)}px;top:{l.get("y", 0)}px;width:{l.get("width", 1920)}px;height:{l.get("height", 1080)}px'
+        if clip <= 0:
+            return ""
+        return (f'  <video id="{l["id"]}" class="clip mm-video" data-start="{start:.3f}" data-duration="{clip:.3f}" '
+                f'data-media-start="{media_start:.3f}" data-track-index="{k + 1}" muted playsinline '
+                f'src="media/{l["id"]}{Path(l["src"]).suffix}" style="position:absolute;{box};object-fit:contain"></video>')
+    layers = "\n".join(layer_html(k, l) for k, l in enumerate(scene["layers"]))
     scripts = "\n".join(f'<script src="scene/{html.escape(Path(n).name)}"></script>' for n in scene.get("scripts", []))
     register = json.dumps({"compositionId": "root", "duration": duration, "fonts": scene.get("fonts", []),
                            "offset": offset},

@@ -1,0 +1,41 @@
+{
+ "id": "eigen-3d",
+ "title": "三维特征方向（Canvas + ManimGL 3D）",
+ "duration": 12.0,
+ "background": "#101416",
+ "layers": [
+  {
+   "type": "canvas",
+   "id": "under"
+  },
+  {
+   "type": "video",
+   "id": "m3d",
+   "src": "outputs/eigen-canvas-sample-20261127/manim3d-v004/eigen3d.webm",
+   "start": 1.0,
+   "duration": 11.0,
+   "x": -180,
+   "y": 95,
+   "width": 1600,
+   "height": 900
+  },
+  {
+   "type": "canvas",
+   "id": "tex"
+  },
+  {
+   "type": "canvas",
+   "id": "over"
+  }
+ ],
+ "scripts": [
+  "tex-data.js",
+  "scene3d.js"
+ ],
+ "fonts": [
+  "600 54px \"PingFang SC\"",
+  "500 40px \"PingFang SC\"",
+  "400 28px \"PingFang SC\""
+ ],
+ "notes": "3D shot: examples/canvas/eigen-3d/manim_scene.py rendered with ManimGL (-t, qtrle argb) then VP9 alpha WebM."
+}
