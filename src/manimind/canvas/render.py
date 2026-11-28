@@ -1,6 +1,8 @@
 """Render a ManiMind Canvas scene with the pinned HyperFrames CLI and keep a receipt.
 
     python -m manimind.canvas.render SCENE_DIR --out NEW_DIR [--audio AUDIO.json] [--check 12:13]
+    python -m manimind.canvas.render SCENE_DIR --out NEW_DIR --stills 2.0,7.5,12   # a few PNG frames only
+    python -m manimind.canvas.render SCENE_DIR --preview                            # HyperFrames live studio
 
 Steps: assemble a silent HyperFrames project (project.py) -> ``hyperframes lint`` -> ``hyperframes
 render`` the picture -> mix the voice under the constant-gain rule and copy the video stream into
@@ -148,14 +150,65 @@ def render(scene_dir, out, audio=None, check=None, fps=30) -> dict:
     return receipt
 
 
+def stills(scene_dir, out, times, fps=30) -> list:
+    """Render single frames at film times ``times`` (seconds) as PNGs, without rendering the film.
+
+    Each frame is a one-frame span project rendered by HyperFrames, so it is exactly what the film shows.
+    """
+    import shutil
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    browser = browser_path()
+    env = environment(browser)
+    duration = float(project.read_scene(Path(scene_dir))["duration"])
+    log = out / "hyperframes.log"
+    written = []
+    for t in times:
+        start = min(max(0.0, float(t)), duration - 1.0 / fps)
+        tmp = out / f".still-{start:07.3f}"
+        if tmp.exists():
+            shutil.rmtree(tmp)
+        project.assemble(scene_dir, tmp / "project", span=(start, start + 1.0 / fps))
+        hyperframes(["render", tmp / "project", "--format", "png-sequence", "--workers", "1", "-o", tmp / "frames",
+                     "--quiet"], env, log)
+        frame = sorted((tmp / "frames").rglob("*.png"))[0]
+        target = out / f"t{start:07.2f}.png"
+        shutil.move(str(frame), target)
+        shutil.rmtree(tmp)
+        written.append(str(target))
+    return written
+
+
+def preview(scene_dir, port=3002):
+    """Assemble into runtime/tmp/canvas-preview/<id> and open HyperFrames' live studio (blocks until stopped)."""
+    import shutil
+    scene = project.read_scene(Path(scene_dir))
+    target = REPO / "runtime/tmp/canvas-preview" / scene["id"]
+    if target.exists():
+        shutil.rmtree(target)
+    project.assemble(scene_dir, target / "project")
+    env = environment(browser_path())
+    print(f"Assembled {target / 'project'}; edits to the scene need a rerun of this command.")
+    subprocess.run([node(), str(CLI), "preview", str(target / "project"), "--port", str(port)], env=env, cwd=target)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("scene", type=Path)
-    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--out", type=Path)
     ap.add_argument("--audio", type=Path, help='JSON list [{"src", "start", "volume"}] overriding scene.json audio')
     ap.add_argument("--check", help="START:END seconds rendered twice (1 vs 3 workers) and compared byte for byte")
     ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--stills", help="comma-separated film times; writes only these PNG frames into --out")
+    ap.add_argument("--preview", action="store_true", help="open the HyperFrames live studio for this scene")
     a = ap.parse_args(argv)
+    if a.preview:
+        return preview(a.scene)
+    if not a.out:
+        ap.error("--out is required")
+    if a.stills:
+        print("\n".join(stills(a.scene, a.out, [float(x) for x in a.stills.split(",")], a.fps)))
+        return 0
     audio = json.loads(a.audio.read_text(encoding="utf-8")) if a.audio else None
     receipt = render(a.scene, a.out, audio=audio, check=a.check, fps=a.fps)
     print(json.dumps({"film": receipt["film"], "determinism": receipt.get("determinism")}, ensure_ascii=False))

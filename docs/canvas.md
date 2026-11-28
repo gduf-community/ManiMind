@@ -2,6 +2,8 @@
 
 2026-11-28 起，新课程画面以 Canvas 为主舞台：每支片写成一个网页场景，画面是时刻 t 的纯函数 `seek(t)`，由锁定版本的 [HyperFrames](../resources/references/hyperframes/docs/guides/rendering.mdx) 逐帧渲染。ManimGL 退为素材源，负责 3D、路径级形变/笔画描出和 KaTeX 排不了的 LaTeX，以透明通道片段并入。已发布的 ManimGL 课程不回改。
 
+**怎么写一支场景**：见 [Canvas 场景写作指南](canvas-场景写作指南.md)，起步模板在 `examples/canvas/_template`。
+
 **发布边界**：监督入口和独立审核链接入 Canvas 之前，Canvas 成片只作样片，不进入发布。
 
 ## 组成

@@ -108,6 +108,7 @@ REQUIREMENTS = {
         "tests/test_canvas_project.py::test_assemble_builds_a_silent_hyperframes_composition",
         "tests/test_canvas_project.py::test_span_project_keeps_film_time",
         "tests/test_canvas_project.py::test_video_layer_is_timed_and_shifted_for_span_projects",
+        "tests/test_canvas_project.py::test_every_example_scene_assembles",
     ]),
     "tex": (_tex, [
         "tests/test_canvas_texsvg.py::test_real_latex_glyphs_keep_their_tags",

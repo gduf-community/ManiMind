@@ -156,13 +156,18 @@
         const o = typeof spec === "string" ? { src: spec } : spec;
         const { fid, pid: spid, part: S } = resolve(o.src);
         used.add(`${fid}:${spid}`);
-        const n = Math.max(S.glyphs.length, p.glyphs.length);
-        for (let i = 0; i < n; i++) {
-          const a = S.glyphs[Math.min(i, S.glyphs.length - 1)], b = p.glyphs[Math.min(i, p.glyphs.length - 1)];
-          const extraTarget = i >= S.glyphs.length, extraSource = i >= p.glyphs.length;
-          this.draws.push({ from: a, to: b, k: e, bow: o.bow || 0, alpha: extraTarget ? late : extraSource ? 1 - M.smooth(e / 0.5) : 1,
-            color: b.color, fromColor: a.color });
+        // Pair glyphs inside the part: identical outlines first (in order, they just move), then the rest
+        // in order (their outlines morph); unpaired targets fade in, unpaired sources fade out.
+        const freeA = S.glyphs.map(() => true), pairs = [];
+        const restB = [];
+        for (const b of p.glyphs) {
+          const i = S.glyphs.findIndex((a, j) => freeA[j] && a.key && a.key === b.key);
+          if (i >= 0) { freeA[i] = false; pairs.push([S.glyphs[i], b]); } else restB.push(b);
         }
+        const restA = S.glyphs.filter((_, j) => freeA[j]);
+        restB.forEach((b, i) => { if (i < restA.length) pairs.push([restA[i], b]); else this.draws.push({ g: b, alpha: late, scale: 0.7 + 0.3 * late }); });
+        restA.slice(restB.length).forEach((a) => this.draws.push({ g: a, alpha: 1 - M.smooth(e / 0.5), shift: [0, -10 * e] }));
+        for (const [a, b] of pairs) this.draws.push({ from: a, to: b, k: e, bow: o.bow || 0, alpha: 1, color: b.color, fromColor: a.color });
       }
       for (const s of srcs) {
         if (s.keep) continue;

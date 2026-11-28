@@ -1,0 +1,4 @@
+{
+ "fx": {"tex": "[[f:f(x)]]=[[r:x^2]]"},
+ "dfx": {"tex": "[[f:\\color{#F1CD68}f'(x)]]=[[r:\\color{#F1CD68}2x]]"}
+}

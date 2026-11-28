@@ -67,3 +67,16 @@ def test_video_layer_is_timed_and_shifted_for_span_projects(tmp_path):
     project.assemble(scene, tmp_path / "span", span=(4.0, 5.0))
     span = (tmp_path / "span/index.html").read_text(encoding="utf-8")
     assert 'data-start="0.000" data-duration="1.000" data-media-start="2.000"' in span   # same film time, same frame
+
+
+def test_every_example_scene_assembles(tmp_path):
+    root = Path(__file__).resolve().parents[1] / "examples/canvas"
+    scenes = sorted(p.parent for p in root.glob("*/scene.json"))
+    assert any(s.name == "_template" for s in scenes)
+    for scene in scenes:
+        data = project.read_scene(scene)
+        needs_media = any(l["type"] == "video" for l in data["layers"])
+        if needs_media and not all((project.REPO / l["src"]).exists() for l in data["layers"] if l["type"] == "video"):
+            continue   # ManimGL media lives in outputs/, not in Git
+        project.assemble(scene, tmp_path / scene.name)
+        assert (tmp_path / scene.name / "index.html").exists()

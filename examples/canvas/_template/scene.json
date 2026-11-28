@@ -1,0 +1,9 @@
+{
+ "id": "template",
+ "title": "Canvas 场景起步模板",
+ "duration": 8.0,
+ "background": "#101416",
+ "layers": [{"type": "canvas", "id": "under"}, {"type": "canvas", "id": "tex"}, {"type": "canvas", "id": "over"}],
+ "scripts": ["tex-data.js", "scene.js"],
+ "fonts": ["500 40px \"PingFang SC\"", "500 32px \"PingFang SC\"", "24px KaTeX_Main"]
+}
