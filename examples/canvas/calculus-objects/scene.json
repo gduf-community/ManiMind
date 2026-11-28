@@ -1,0 +1,9 @@
+{
+ "id": "calculus-objects",
+ "title": "数学对象库演示",
+ "duration": 16.0,
+ "background": "#101416",
+ "layers": [{"type": "canvas", "id": "under"}, {"type": "canvas", "id": "tex"}, {"type": "canvas", "id": "over"}],
+ "scripts": ["tex-data.js", "calculus.js"],
+ "fonts": ["500 40px \"PingFang SC\"", "400 28px \"PingFang SC\"", "40px KaTeX_Main"]
+}

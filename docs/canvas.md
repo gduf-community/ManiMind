@@ -20,6 +20,17 @@
 
 `src/manimind/canvas/texsvg.py` 把用 `[[部分名:内容]]` 标记的公式交给 TinyTeX 的 latex 和 dvisvgm 编译，按 ManimGL 的颜色标签法保留每个字形属于哪个部分，输出字形轮廓数据（`python -m manimind.canvas.texsvg formulas.json tex-data.js`）。`assets/texpaths.js` 的 `E.TexFormulas` 与 KaTeX 版 `E.Formulas` 接口相同，并且支持先描边后填色的写入和不同字形之间的轮廓变形。示例：`examples/canvas/eigen-derive-tex`。
 
+## 数学对象
+
+`assets/mathobjects.js`：
+- `E.Axes.manim({x_range, y_range, width, height, center})` 按 ManimGL `Axes(...)` 的规则放置坐标系，`c2p` 与 ManimGL 逐点一致，有测试校验。
+- 坐标系方法：`draw`（坐标轴从交点长出、刻度依次出现）、`grid`。
+- `E.NumberLine.manim`：只画横轴的数轴。
+- `E.plot` / `E.parametric`：按 `progress` 逐段画出，返回画笔头位置；遇到断点自动断开，默认裁剪在坐标轴范围内。
+- `E.tangent`（返回斜率）、`E.area`（按 `progress` 扫出）、`E.riemann`（左/中/右取样，返回矩形和）、`E.vectorField`（可带流动相位）、`E.dot`、`E.derivative`。
+
+示例：`examples/canvas/calculus-objects`。
+
 ## ManimGL 素材层
 
 `scene.json` 的 `layers` 里可以放视频层 `{"type": "video", "id", "src", "start", "duration", "x", "y", "width", "height"}`，按顺序夹在画布之间。素材用 ManimGL 渲染成透明背景（`-t --vcodec qtrle --pix_fmt argb`），再转成 VP9 透明 WebM（`-c:v libvpx-vp9 -pix_fmt yuva420p`）。HyperFrames 自己逐帧抽取、对时；截取检查工程里视频起点和素材偏移会自动换算。示例：`examples/canvas/eigen-3d`。

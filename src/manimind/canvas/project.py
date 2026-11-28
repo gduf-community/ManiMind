@@ -31,7 +31,7 @@ PACKAGE = Path(__file__).resolve().parent
 ASSETS = PACKAGE / "assets"
 REPO = PACKAGE.parents[2]
 TOOLS = REPO / "tools/hyperframes"
-ENGINE_FILES = ("motion.js", "engine.js", "texpaths.js", "adapter.js", "base.css")
+ENGINE_FILES = ("motion.js", "engine.js", "texpaths.js", "mathobjects.js", "adapter.js", "base.css")
 
 
 def sha256(path: Path) -> str:
@@ -165,6 +165,7 @@ def _index(scene, span=None) -> str:
 <script src="engine/motion.js"></script>
 <script src="engine/engine.js"></script>
 <script src="engine/texpaths.js"></script>
+<script src="engine/mathobjects.js"></script>
 <script src="engine/adapter.js"></script>
 {scripts}
 <script>ManimindCanvas.register({register});</script>

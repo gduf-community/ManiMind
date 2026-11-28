@@ -113,6 +113,7 @@ REQUIREMENTS = {
         "tests/test_canvas_texsvg.py::test_real_latex_glyphs_keep_their_tags",
     ]),
     "canvas_render": (_canvas_render, [
+        "tests/test_canvas_mathobjects.py::test_axes_match_manimgl_to_the_pixel",
         "tests/test_canvas_render.py::test_hyperframes_renders_the_fixture_and_frames_do_not_depend_on_render_order",
     ]),
     "local": None,  # filled below, one path per test
