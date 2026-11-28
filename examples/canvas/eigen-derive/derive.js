@@ -201,7 +201,7 @@ function makeDeriveFilm(under, over, fxRoot) {
       const k = (t - L.in) / 0.9;
       if (L.kind !== "morph" && k < 1) F.enter(id, k, L.kind);
       else F.items[id].div.style.opacity = "1";
-      if (Number.isFinite(L.out) && L.out - t < 0.5) F.items[id].div.style.opacity = String(M.clamp((L.out - t) / 0.5));
+      if (id in OUT && L.out - t < 0.5) F.items[id].div.style.opacity = String(M.clamp((L.out - t) / 0.5));  // only explicit fade exits; morph sources stay lit
     }
     for (const [id, pids, color, at, dur] of EMPH) {
       const k = M.pulse(t, at, 0.15, dur / 2.5) * (t < at + dur + 1.5 ? 1 : 0);

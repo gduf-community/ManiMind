@@ -53,6 +53,16 @@ def _canvas_libraries():
     return None
 
 
+def _tex():
+    try:
+        from manimind.canvas import texsvg
+        texsvg.tex_bin("latex")
+        texsvg.tex_bin("dvisvgm")
+    except FileNotFoundError as exc:
+        return f"没有 LaTeX/dvisvgm：{exc}"
+    return None
+
+
 def _canvas_render():
     missing = _canvas_libraries() or _env_tools()
     if missing:
@@ -98,6 +108,9 @@ REQUIREMENTS = {
         "tests/test_canvas_project.py::test_assemble_builds_a_silent_hyperframes_composition",
         "tests/test_canvas_project.py::test_span_project_keeps_film_time",
     ]),
+    "tex": (_tex, [
+        "tests/test_canvas_texsvg.py::test_real_latex_glyphs_keep_their_tags",
+    ]),
     "canvas_render": (_canvas_render, [
         "tests/test_canvas_render.py::test_hyperframes_renders_the_fixture_and_frames_do_not_depend_on_render_order",
     ]),
@@ -116,7 +129,7 @@ LOCAL_MEDIA = {
     "tests/test_derivative_ch03_traceable_v011.py::test_all_rendered_parents_remain_frozen": f"{CH03}/visual-v010/render.json",
     "tests/test_derivative_ch07_extremes_v003.py::test_inventory_binds_actual_v001_pixels_not_hidden_numeric_precision": "outputs/math-derivative-ch07-extremes-20261102/visual-v001/frames",
 }
-MARKER = {"media": "media", "sandbox": "media", "canvas": "local", "canvas_render": "media", "local": "local",
+MARKER = {"media": "media", "sandbox": "media", "canvas": "local", "canvas_render": "media", "tex": "local", "local": "local",
           "external": "external"}
 
 

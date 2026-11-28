@@ -1,0 +1,205 @@
+{
+ "def": {
+  "tex": "[[A:A]]\\,[[v1:\\vec v]][[eq:{}={}]][[lam:\\color{#F08D85}\\lambda]]\\,[[v2:\\vec v]]",
+  "x": 1290,
+  "y": 205,
+  "size": 64,
+  "color": null
+ },
+ "vxy": {
+  "tex": "[[v:\\vec v]][[eq:{}={}]][[xy:(x,y)]][[ne:{}\\neq\\vec 0]]",
+  "x": 1290,
+  "y": 112,
+  "size": 36,
+  "color": "#A5AFB3"
+ },
+ "col": {
+  "tex": "[[A:A]]\\begin{pmatrix}[[x1:x]]\\\\[[y1:y]]\\end{pmatrix}[[eq:{}={}]][[lam:\\color{#F08D85}\\lambda]]\\begin{pmatrix}[[x2:x]]\\\\[[y2:y]]\\end{pmatrix}",
+  "x": 1290,
+  "y": 205,
+  "size": 64,
+  "color": null
+ },
+ "mat": {
+  "tex": "\\begin{bmatrix}[[m11:2]]&[[m12:1]]\\\\[[m21:1]]&[[m22:2]]\\end{bmatrix}\\begin{pmatrix}[[x1:x]]\\\\[[y1:y]]\\end{pmatrix}[[eq:{}={}]][[lam:\\color{#F08D85}\\lambda]]\\begin{pmatrix}[[x2:x]]\\\\[[y2:y]]\\end{pmatrix}",
+  "x": 1290,
+  "y": 205,
+  "size": 64,
+  "color": null
+ },
+ "e1": {
+  "tex": "[[a2:2]][[ax:x]][[p:{}+{}]][[ay:y]][[eq:{}={}]][[lam:\\color{#F08D85}\\lambda]][[rx:x]]",
+  "x": 1290,
+  "y": 338,
+  "size": 56,
+  "color": null
+ },
+ "e2": {
+  "tex": "[[bx:x]][[p:{}+{}]][[b2:2]][[by:y]][[eq:{}={}]][[lam:\\color{#F08D85}\\lambda]][[ry:y]]",
+  "x": 1290,
+  "y": 428,
+  "size": 56,
+  "color": null
+ },
+ "s1": {
+  "tex": "[[lp1:(]][[a2:2]][[ax:x]][[p1:{}+{}]][[ay:y]][[rp1:)]][[mi:{}-{}]][[lp2:(]][[bx:x]][[p2:{}+{}]][[b2:2]][[by:y]][[rp2:)]][[eq:{}={}]][[l1:\\color{#F08D85}\\lambda]][[rx:x]][[mi2:{}-{}]][[l2:\\color{#F08D85}\\lambda]][[ry:y]]",
+  "x": 1290,
+  "y": 548,
+  "size": 56,
+  "color": null
+ },
+ "s2": {
+  "tex": "[[sx:x]][[smi:{}-{}]][[sy:y]][[eq:{}={}]][[l1:\\color{#F08D85}\\lambda]][[rx:x]][[mi2:{}-{}]][[l2:\\color{#F08D85}\\lambda]][[ry:y]]",
+  "x": 1290,
+  "y": 548,
+  "size": 56,
+  "color": null
+ },
+ "s3": {
+  "tex": "[[sx:x]][[smi:{}-{}]][[sy:y]][[eq:{}={}]][[lam:\\color{#F08D85}\\lambda]][[lp:(]][[ix:x]][[imi:{}-{}]][[iy:y]][[rp:)]]",
+  "x": 1290,
+  "y": 548,
+  "size": 56,
+  "color": null
+ },
+ "f1": {
+  "tex": "[[lam:\\color{#F08D85}\\lambda]][[lp:(]][[ix:x]][[imi:{}-{}]][[iy:y]][[rp:)]][[mi:{}-{}]][[lp2:(]][[jx:x]][[jmi:{}-{}]][[jy:y]][[rp2:)]][[eq:{}={}]][[zero:0]]",
+  "x": 1290,
+  "y": 662,
+  "size": 56,
+  "color": null
+ },
+ "f2": {
+  "tex": "[[lp0:(]][[lam:\\color{#F08D85}\\lambda]][[m1:{}-{}]][[one:1]][[rp0:)]][[lp:(]][[ix:x]][[imi:{}-{}]][[iy:y]][[rp:)]][[eq:{}={}]][[zero:0]]",
+  "x": 1290,
+  "y": 662,
+  "size": 56,
+  "color": null
+ },
+ "t1": {
+  "tex": "[[a2:2]][[ax:x]][[p:{}+{}]][[ay:y]][[eq:{}={}]][[lam:\\color{#F08D85}\\lambda]][[rx:x]]",
+  "x": 985,
+  "y": 150,
+  "size": 44,
+  "color": null
+ },
+ "t2": {
+  "tex": "[[lp0:(]][[lam:\\color{#F08D85}\\lambda]][[m1:{}-{}]][[one:1]][[rp0:)]][[lp:(]][[ix:x]][[imi:{}-{}]][[iy:y]][[rp:)]][[eq:{}={}]][[zero:0]]",
+  "x": 1575,
+  "y": 150,
+  "size": 44,
+  "color": null
+ },
+ "c1": {
+  "tex": "[[cx:x]][[ceq:{}={}]][[cy:y]]",
+  "x": 1010,
+  "y": 292,
+  "size": 56,
+  "color": null
+ },
+ "c1n": {
+  "tex": "[[a:\\vec v\\neq\\vec 0]][[b:\\;\\Longrightarrow\\;]][[c:x\\neq 0]]",
+  "x": 1010,
+  "y": 372,
+  "size": 36,
+  "color": "#A5AFB3"
+ },
+ "c1a": {
+  "tex": "[[a2:2]][[ax:x]][[p:{}+{}]][[ay:y]][[eq:{}={}]][[lam:\\color{#F08D85}\\lambda]][[rx:x]]",
+  "x": 1010,
+  "y": 470,
+  "size": 56,
+  "color": null
+ },
+ "c1b": {
+  "tex": "[[a2:2]][[ax:x]][[p:{}+{}]][[ay:x]][[eq:{}={}]][[lam:\\color{#F08D85}\\lambda]][[rx:x]]",
+  "x": 1010,
+  "y": 470,
+  "size": 56,
+  "color": null
+ },
+ "c1c": {
+  "tex": "[[n3:3]][[ax:x]][[eq:{}={}]][[lam:\\color{#F08D85}\\lambda]][[rx:x]]",
+  "x": 1010,
+  "y": 470,
+  "size": 56,
+  "color": null
+ },
+ "c1d": {
+  "tex": "[[lam:\\color{#F08D85}\\lambda]][[eq:{}={}]][[n3:3]]",
+  "x": 1010,
+  "y": 470,
+  "size": 64,
+  "color": null
+ },
+ "c1e": {
+  "tex": "[[a:\\vec v=x\\,(1,1)]][[b:,\\quad x\\neq 0]]",
+  "x": 1010,
+  "y": 570,
+  "size": 40,
+  "color": "#58CFA9"
+ },
+ "c2": {
+  "tex": "[[cx:x]][[cne:{}\\neq{}]][[cy:y]]",
+  "x": 1575,
+  "y": 292,
+  "size": 56,
+  "color": null
+ },
+ "c2l": {
+  "tex": "[[lam:\\color{#F08D85}\\lambda]][[eq:{}={}]][[one:1]]",
+  "x": 1575,
+  "y": 372,
+  "size": 48,
+  "color": null
+ },
+ "c2a": {
+  "tex": "[[a2:2]][[ax:x]][[p:{}+{}]][[ay:y]][[eq:{}={}]][[lam:\\color{#F08D85}\\lambda]][[rx:x]]",
+  "x": 1575,
+  "y": 470,
+  "size": 56,
+  "color": null
+ },
+ "c2b": {
+  "tex": "[[a2:2]][[ax:x]][[p:{}+{}]][[ay:y]][[eq:{}={}]][[one:1]][[rx:x]]",
+  "x": 1575,
+  "y": 470,
+  "size": 56,
+  "color": null
+ },
+ "c2c": {
+  "tex": "[[a2:2]][[ax:x]][[p:{}+{}]][[ay:y]][[eq:{}={}]][[rx:x]]",
+  "x": 1575,
+  "y": 470,
+  "size": 56,
+  "color": null
+ },
+ "c2d": {
+  "tex": "[[a2:2]][[ax:x]][[mi:{}-{}]][[mx:x]][[p:{}+{}]][[ay:y]][[eq:{}={}]][[zero:0]]",
+  "x": 1575,
+  "y": 470,
+  "size": 56,
+  "color": null
+ },
+ "c2e": {
+  "tex": "[[ax:x]][[p:{}+{}]][[ay:y]][[eq:{}={}]][[zero:0]]",
+  "x": 1575,
+  "y": 470,
+  "size": 56,
+  "color": null
+ },
+ "c2f": {
+  "tex": "[[ay:y]][[eq:{}={}]][[mi:-]][[ax:x]]",
+  "x": 1575,
+  "y": 470,
+  "size": 64,
+  "color": null
+ },
+ "c2g": {
+  "tex": "[[a:\\vec v=x\\,(1,-1)]][[b:,\\quad x\\neq 0]]",
+  "x": 1575,
+  "y": 570,
+  "size": 40,
+  "color": "#F1CD68"
+ }
+}
