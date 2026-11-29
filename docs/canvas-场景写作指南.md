@@ -9,6 +9,8 @@ cd tools/hyperframes && npm ci && cd ../..        # 第一次：安装锁定版�
 cp -R examples/canvas/_template examples/canvas/my-scene
 ```
 
+渲染需要固定版本的无头浏览器 chrome-headless-shell 151.0.7922.34。不在这台 Mac 上时，先设置 `MANIMIND_CANVAS_BROWSER=<它的可执行文件路径>`，否则会报 "Pinned browser not found"。
+
 1. 改 `my-scene/scene.json` 的 `id`（小写英文加连字符）和 `duration`（秒）。
 2. 改 `my-scene/formulas.json` 里的公式，然后编译：
 
@@ -136,7 +138,7 @@ captions = caption_rows(units.values(), replace={"拉姆达": " λ "})
   - 任意形状之间的变形；
   - KaTeX 和普通 LaTeX 都难以排版的内容。
 
-做法：ManimGL 用 `-t --vcodec qtrle --pix_fmt argb` 渲染透明背景，再转成 WebM：
+做法：ManimGL 用 `-t --vcodec qtrle --pix_fmt argb --video_dir outputs/<项目>/<素材>` 渲染透明背景（不加 `--video_dir` 会写到仓库根目录的 `videos/`），再转成 WebM：
 
 ```bash
 ffmpeg -i in.mov -c:v libvpx-vp9 -pix_fmt yuva420p -b:v 0 -crf 18 out.webm

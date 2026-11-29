@@ -103,7 +103,7 @@ def frames_digest(directory: Path) -> dict:
             for p in sorted(directory.rglob("*.png"))}
 
 
-def check_determinism(scene_dir, span: str, out: Path, env, log: Path) -> dict:
+def check_determinism(scene_dir, span: str, out: Path, env, log: Path, fps: int = 30) -> dict:
     """Render one span of the film twice as PNG frames (1 worker, then 3) and compare bytes."""
     start, end = (float(x) for x in span.split(":"))
     project.assemble(scene_dir, out / "determinism-project", span=(start, end))
@@ -111,7 +111,7 @@ def check_determinism(scene_dir, span: str, out: Path, env, log: Path) -> dict:
     for name, workers in (("one-worker", "1"), ("parallel", "3")):
         target = out / f"determinism-{name}"
         hyperframes(["render", out / "determinism-project", "--format", "png-sequence", "--workers", workers,
-                     "-o", target, "--quiet"], env, log)
+                     "--fps", str(fps), "-o", target, "--quiet"], env, log)
         runs[name] = frames_digest(target)
     a, b = runs["one-worker"], runs["parallel"]
     differing = sorted(k for k in a if a.get(k) != b.get(k))
@@ -142,7 +142,7 @@ def render(scene_dir, out, audio=None, check=None, fps=30) -> dict:
         voice.mux(picture, out / "voice.wav", out / "film.mp4", env)
     receipt["film"] = {"path": str(out / "film.mp4"), "sha256": project.sha256(out / "film.mp4")}
     if check:
-        receipt["determinism"] = check_determinism(scene_dir, check, out, env, log)
+        receipt["determinism"] = check_determinism(scene_dir, check, out, env, log, fps)
     receipt["finished_at"] = datetime.now(timezone.utc).isoformat()
     (out / "receipt.json").write_text(json.dumps(receipt, ensure_ascii=False, indent=1), encoding="utf-8")
     if check and not receipt["determinism"]["identical"]:
@@ -163,16 +163,17 @@ def stills(scene_dir, out, times, fps=30) -> list:
     duration = float(project.read_scene(Path(scene_dir))["duration"])
     log = out / "hyperframes.log"
     written = []
-    for t in times:
-        start = min(max(0.0, float(t)), duration - 1.0 / fps)
+    frames = sorted({min(max(0, round(float(t) * fps)), round(duration * fps) - 1) for t in times})
+    for index in frames:
+        start = index / fps
         tmp = out / f".still-{start:07.3f}"
         if tmp.exists():
             shutil.rmtree(tmp)
         project.assemble(scene_dir, tmp / "project", span=(start, start + 1.0 / fps))
-        hyperframes(["render", tmp / "project", "--format", "png-sequence", "--workers", "1", "-o", tmp / "frames",
-                     "--quiet"], env, log)
+        hyperframes(["render", tmp / "project", "--format", "png-sequence", "--workers", "1", "--fps", str(fps),
+                     "-o", tmp / "frames", "--quiet"], env, log)
         frame = sorted((tmp / "frames").rglob("*.png"))[0]
-        target = out / f"t{start:07.2f}.png"
+        target = out / f"t{start:07.3f}-f{index:05d}.png"
         shutil.move(str(frame), target)
         shutil.rmtree(tmp)
         written.append(str(target))

@@ -33,6 +33,11 @@ def mix(tracks, duration: float, out: Path, env, target_lufs: float = -16.0, cei
     """Place ``tracks`` [{"source": Path, "start": s, "volume": v}] and write ``out`` (48 kHz mono PCM16)."""
     if not tracks:
         raise ValueError("no voice tracks to mix")
+    for t in tracks:   # whole takes only: never let atrim cut speech at the film's end
+        info = subprocess.run([env.get("FFPROBE_PATH") or str(Path(_ffmpeg(env)).with_name("ffprobe")), "-v", "error", "-show_entries", "format=duration",
+                               "-of", "csv=p=0", str(t["source"])], capture_output=True, text=True, env=env).stdout.strip()
+        if info and t["start"] + float(info) > duration + 1e-3:
+            raise ValueError(f"{t['source']} starts at {t['start']:.2f}s and lasts {float(info):.2f}s, past the film end {duration:.2f}s")
     inputs, graph = [], []
     for k, t in enumerate(tracks):
         inputs += ["-i", str(t["source"])]

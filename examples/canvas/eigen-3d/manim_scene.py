@@ -4,7 +4,8 @@ A symmetric 3x3 matrix with eigen directions (1,1,0), (1,-1,0), (0,0,1) and eige
 turns the unit sphere into an ellipsoid. The three eigen arrows only stretch along their lines while
 the other arrows are pulled off theirs. The camera orbits slowly the whole time.
 
-    manimgl examples/canvas/eigen-3d/manim_scene.py EigenEllipsoid -w --hd -t --vcodec qtrle --pix_fmt argb
+    manimgl examples/canvas/eigen-3d/manim_scene.py EigenEllipsoid -w --hd -t --vcodec qtrle --pix_fmt argb \
+        --video_dir outputs/eigen-canvas-sample-20261127/manim3d-vNNN
 Timeline (s): 0-1 appear, 1.5-5 matrix applied continuously, 5-8 hold; 8 s total at 30 fps.
 """
 

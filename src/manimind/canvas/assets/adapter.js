@@ -28,6 +28,9 @@ window.ManimindCanvas = {
     const tl = gsap.timeline({ paused: true });
     tl.to(clock, { t: duration, duration, ease: "none", onStart: draw, onUpdate: draw });
     window.__timelines[compositionId] = tl;
+    // A paused timeline seeked to its current time (0) fires no callback, so draw t = 0 ourselves once
+    // fonts are ready; HyperFrames waits for fonts before capturing, so this precedes frame 0.
+    document.fonts.ready.then(() => { if (!film) draw(); });
     return tl;
   },
 };

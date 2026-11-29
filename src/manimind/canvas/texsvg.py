@@ -121,11 +121,25 @@ def _parse(svg_text: str, tags: dict):
     return {"width": vb[2], "height": vb[3], "items": items}, {g: defs[g] for g in used}
 
 
+_VERSIONS = {}
+
+
+def _tool_versions(engine: str) -> str:
+    """First version lines of the TeX engine and dvisvgm, so a toolchain change invalidates the cache."""
+    if engine not in _VERSIONS:
+        lines = []
+        for name in (engine, "dvisvgm"):
+            out = subprocess.run([tex_bin(name), "--version"], capture_output=True, text=True).stdout
+            lines.append(out.splitlines()[0] if out else name)
+        _VERSIONS[engine] = " | ".join(lines)
+    return _VERSIONS[engine]
+
+
 def compile_formula(tex: str, engine: str = "latex") -> dict:
     """Compile one tagged formula (cached). Returns {"width", "height", "items", "glyphs", "colors"}."""
     plain, tags, colors = tag_parts(tex)
     body = f"{PREAMBLE[engine]}\\begin{{document}}${plain}$\\end{{document}}\n"
-    key = hashlib.sha256(f"{engine}\n{body}".encode()).hexdigest()[:24]
+    key = hashlib.sha256(f"{engine}\n{_tool_versions(engine)}\n{body}".encode()).hexdigest()[:24]
     cached = CACHE / f"{key}.json"
     if cached.exists():
         return json.loads(cached.read_text(encoding="utf-8"))
