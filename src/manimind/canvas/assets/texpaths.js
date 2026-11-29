@@ -12,7 +12,7 @@
   function parsePath(d) {
     const t = d.match(TOKEN);
     const contours = [];
-    let i = 0, cmd = null, cur = [0, 0], start = [0, 0], seg = null, lastCtrl = null;
+    let i = 0, cmd = null, cur = [0, 0], start = [0, 0], seg = null, lastCtrl = null, lastQ = null;
     const num = () => parseFloat(t[i++]);
     const line = (p) => { seg.push([cur, lerp2(cur, p, 1 / 3), lerp2(cur, p, 2 / 3), p]); cur = p; lastCtrl = null; };
     while (i < t.length) {
@@ -28,8 +28,13 @@
       else if (C === "V") { const y = num(); line([cur[0], rel ? cur[1] + y : y]); }
       else if (C === "C") { const a = pt(), b = pt(), p = pt(); seg.push([cur, a, b, p]); lastCtrl = b; cur = p; }
       else if (C === "S") { const a = lastCtrl ? [2 * cur[0] - lastCtrl[0], 2 * cur[1] - lastCtrl[1]] : cur; const b = pt(), p = pt(); seg.push([cur, a, b, p]); lastCtrl = b; cur = p; }
-      else if (C === "Q") { const q = pt(), p = pt(); seg.push([cur, lerp2(cur, q, 2 / 3), lerp2(p, q, 2 / 3), p]); lastCtrl = null; cur = p; }
+      else if (C === "Q") { const q = pt(), p = pt(); seg.push([cur, lerp2(cur, q, 2 / 3), lerp2(p, q, 2 / 3), p]); lastCtrl = null; lastQ = q; cur = p; continue; }
+      else if (C === "T") {   // smooth quadratic: control point reflects the previous Q/T control (TrueType outlines)
+        const q = lastQ ? [2 * cur[0] - lastQ[0], 2 * cur[1] - lastQ[1]] : cur, p = pt();
+        seg.push([cur, lerp2(cur, q, 2 / 3), lerp2(p, q, 2 / 3), p]); lastCtrl = null; lastQ = q; cur = p; continue;
+      }
       else throw new Error("unsupported path command " + cmd);
+      lastQ = null;
     }
     if (seg && seg.length) contours.push(seg);
     return contours;

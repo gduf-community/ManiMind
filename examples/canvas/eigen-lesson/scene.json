@@ -1,0 +1,9 @@
+{
+ "id": "eigen-lesson",
+ "title": "特征向量 · 完整一课（3b1b 风格）",
+ "duration": 185.0,
+ "background": "#000000",
+ "layers": [{"type": "canvas", "id": "under"}, {"type": "canvas", "id": "tex"}, {"type": "canvas", "id": "over"}],
+ "scripts": ["tex-data.js", "lesson.js"],
+ "fonts": ["500 38px \"Songti SC\"", "400 32px \"Songti SC\"", "40px KaTeX_Main", "italic 34px KaTeX_Math"]
+}
