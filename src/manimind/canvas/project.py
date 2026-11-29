@@ -81,8 +81,10 @@ def resolve_audio(scene: dict, override=None) -> list:
         src = src if src.is_absolute() else REPO / src
         if not src.is_file():
             raise FileNotFoundError(f"audio not found: {src}")
-        tracks.append({"source": src, "start": float(item["start"]), "volume": float(item.get("volume", 1.0)),
-                       "sha256": sha256(src)})
+        row = {"source": src, "start": float(item["start"]), "volume": float(item.get("volume", 1.0)), "sha256": sha256(src)}
+        if "gain_db" in item:
+            row["gain_db"] = float(item["gain_db"])
+        tracks.append(row)
     return sorted(tracks, key=lambda t: t["start"])
 
 

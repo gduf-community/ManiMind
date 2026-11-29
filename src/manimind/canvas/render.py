@@ -119,27 +119,48 @@ def check_determinism(scene_dir, span: str, out: Path, env, log: Path, fps: int 
             "differing_frames": differing[:20]}
 
 
-def render(scene_dir, out, audio=None, check=None, fps=30) -> dict:
+def render(scene_dir, out, audio=None, check=None, fps=30, span=None) -> dict:
+    """Render the film (or only ``span`` = (start, end) seconds of it) with voice and music.
+
+    Voice: whole takes, one constant gain to a loudness target (voice.mix). Music: scene.json ``music`` =
+    [{"src", "start", "gain_db"}], placed with its own constant gain under the voice (voice.place).
+    """
     out = Path(out)
     out.mkdir(parents=True, exist_ok=False)
     log = out / "hyperframes.log"
     browser = browser_path()
     env = environment(browser)
     scene = project.read_scene(Path(scene_dir))
-    tracks = project.resolve_audio(scene, audio)
-    manifest = project.assemble(scene_dir, out / "project")
+    start, end = span or (0.0, float(scene["duration"]))
+    duration = round(end - start, 3)
+    shift = lambda rows: [{**r, "start": float(r["start"]) - start} for r in rows]  # noqa: E731
+    tracks = shift(project.resolve_audio(scene, audio))
+    music = shift(project.resolve_audio({"audio": scene.get("music", [])}))
+    manifest = project.assemble(scene_dir, out / "project", span=span)
     receipt = {"schema_version": 1, "writer": "manimind.canvas.render", "consumers": ["reviewer", "publisher"],
                "lifecycle": "This render attempt only", "invalidation": "Any listed input, version or browser change",
                "started_at": datetime.now(timezone.utc).isoformat(), "versions": versions(browser, env),
-               "inputs": manifest, "fps": fps,
-               "audio": [{**t, "source": str(t["source"])} for t in tracks]}
+               "inputs": manifest, "fps": fps, "span": [start, end],
+               "audio": [{**t, "source": str(t["source"])} for t in tracks],
+               "music": [{**t, "source": str(t["source"])} for t in music]}
     hyperframes(["lint", out / "project"], env, log)
-    picture = out / ("picture.mp4" if tracks else "film.mp4")
+    picture = out / ("picture.mp4" if tracks or music else "film.mp4")
     hyperframes(["render", out / "project", "--fps", str(fps), "--quality", "looks", "-o", picture, "--quiet"], env, log)
     receipt["picture"] = {"path": str(picture), "sha256": project.sha256(picture)}
-    if tracks:
-        receipt["voice"] = voice.mix(tracks, float(scene["duration"]), out / "voice.wav", env)
-        voice.mux(picture, out / "voice.wav", out / "film.mp4", env)
+    if tracks or music:
+        voice_wav = music_wav = None
+        if tracks:
+            if span:   # a span may cut through takes: place them as they are, without the whole-take check
+                voice_wav = voice.place(tracks, duration, out / "voice.wav", env)
+            else:
+                receipt["voice"] = voice.mix(tracks, duration, out / "voice.wav", env)
+                voice_wav = out / "voice.wav"
+        if music:
+            music_wav = voice.place(music, duration, out / "music.wav", env, channels=2)
+            receipt["music_loudness"] = voice.loudness(music_wav, env)
+        voice.combine(voice_wav, music_wav, out / "mix.wav", env)
+        receipt["mix_loudness"] = voice.loudness(out / "mix.wav", env)
+        voice.mux(picture, out / "mix.wav", out / "film.mp4", env)
     receipt["film"] = {"path": str(out / "film.mp4"), "sha256": project.sha256(out / "film.mp4")}
     if check:
         receipt["determinism"] = check_determinism(scene_dir, check, out, env, log, fps)
@@ -202,6 +223,7 @@ def main(argv=None):
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--stills", help="comma-separated film times; writes only these PNG frames into --out")
     ap.add_argument("--preview", action="store_true", help="open the HyperFrames live studio for this scene")
+    ap.add_argument("--span", help="START:END seconds: render only this part of the film (with its audio)")
     a = ap.parse_args(argv)
     if a.preview:
         return preview(a.scene)
@@ -211,7 +233,8 @@ def main(argv=None):
         print("\n".join(stills(a.scene, a.out, [float(x) for x in a.stills.split(",")], a.fps)))
         return 0
     audio = json.loads(a.audio.read_text(encoding="utf-8")) if a.audio else None
-    receipt = render(a.scene, a.out, audio=audio, check=a.check, fps=a.fps)
+    span = tuple(float(x) for x in a.span.split(":")) if a.span else None
+    receipt = render(a.scene, a.out, audio=audio, check=a.check, fps=a.fps, span=span)
     print(json.dumps({"film": receipt["film"], "determinism": receipt.get("determinism")}, ensure_ascii=False))
 
 

@@ -60,5 +60,40 @@ def mix(tracks, duration: float, out: Path, env, target_lufs: float = -16.0, cei
 def mux(picture: Path, voice: Path, out: Path, env):
     """Copy the video stream and add the voice as AAC; the picture is never re-encoded."""
     subprocess.run([_ffmpeg(env), "-v", "error", "-y", "-i", str(picture), "-i", str(voice), "-map", "0:v", "-map",
-                    "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "1", "-shortest",
+                    "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest",
                     str(out)], check=True, env=env)
+
+
+def place(tracks, duration: float, out: Path, env, channels: int = 1):
+    """Place tracks [{"source", "start", "gain_db"|"volume"}] on a silent bed of `duration` s; one constant gain each.
+
+    A negative start (a span that begins inside a track) seeks into the source instead. No normalising.
+    """
+    inputs, graph = [], []
+    layout = "mono" if channels == 1 else "stereo"
+    for k, t in enumerate(tracks):
+        inputs += ["-i", str(t["source"])]
+        start = float(t["start"])
+        seek, at = max(0.0, -start), max(0.0, start)
+        gain = f"volume={t['gain_db']}dB" if "gain_db" in t else f"volume={t.get('volume', 1.0):.6f}"
+        ms = int(round(at * 1000))
+        graph.append(f"[{k}:a]atrim=start={seek:.3f},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts={layout},"
+                     f"{gain},adelay={ms}:all=1,apad=whole_dur={duration}[a{k}]")
+    labels = "".join(f"[a{k}]" for k in range(len(tracks)))
+    graph.append(f"{labels}amix=inputs={len(tracks)}:normalize=0:duration=longest,atrim=0:{duration}[m]")
+    subprocess.run([_ffmpeg(env), "-v", "error", "-y", *inputs, "-filter_complex", ";".join(graph), "-map", "[m]",
+                    "-ar", "48000", "-ac", str(channels), "-c:a", "pcm_s24le", str(out)], check=True, env=env)
+    return out
+
+
+def combine(voice_wav, music_wav, out: Path, env):
+    """Voice (mono, centred) over the music bed (stereo); plain sum, no ducking or normalising."""
+    sources = [p for p in (voice_wav, music_wav) if p]
+    inputs = [x for p in sources for x in ("-i", str(p))]
+    if len(sources) == 1:
+        graph = "[0:a]aformat=channel_layouts=stereo[m]"
+    else:
+        graph = "[0:a]aformat=channel_layouts=stereo[v];[1:a]aformat=channel_layouts=stereo[b];[v][b]amix=inputs=2:normalize=0[m]"
+    subprocess.run([_ffmpeg(env), "-v", "error", "-y", *inputs, "-filter_complex", graph, "-map", "[m]", "-ar", "48000",
+                    "-c:a", "pcm_s16le", str(out)], check=True, env=env)
+    return out
