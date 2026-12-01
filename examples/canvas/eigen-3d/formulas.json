@@ -1,0 +1,6 @@
+{
+ "mat": {"tex": "[[A:A]]=\\begin{bmatrix}1.8&0.4&0\\\\0.4&1.8&0\\\\0&0&0.6\\end{bmatrix}"},
+ "e1": {"tex": "[[A:A]]\\,[[v:\\color{#58CFA9}\\vec v_1]]=[[l:\\color{#58CFA9}2.2]]\\,[[w:\\color{#58CFA9}\\vec v_1]]"},
+ "e2": {"tex": "[[A:A]]\\,[[v:\\color{#F1CD68}\\vec v_2]]=[[l:\\color{#F1CD68}1.4]]\\,[[w:\\color{#F1CD68}\\vec v_2]]"},
+ "e3": {"tex": "[[A:A]]\\,[[v:\\color{#F08D85}\\vec v_3]]=[[l:\\color{#F08D85}0.6]]\\,[[w:\\color{#F08D85}\\vec v_3]]"}
+}

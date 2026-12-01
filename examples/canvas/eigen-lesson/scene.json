@@ -1,0 +1,38 @@
+{
+ "id": "eigen-lesson",
+ "title": "特征向量 · 完整一课（3b1b 风格）",
+ "duration": 185.0,
+ "background": "#000000",
+ "layers": [
+  {
+   "type": "canvas",
+   "id": "under"
+  },
+  {
+   "type": "canvas",
+   "id": "tex"
+  },
+  {
+   "type": "canvas",
+   "id": "over"
+  }
+ ],
+ "scripts": [
+  "tex-data.js",
+  "lesson.js"
+ ],
+ "fonts": [
+  "500 38px \"Songti SC\"",
+  "400 32px \"Songti SC\"",
+  "40px KaTeX_Main",
+  "italic 34px KaTeX_Math"
+ ],
+ "music": [
+  {
+   "src": "outputs/manimind-ident-20261201/v005/ident.wav",
+   "start": 0.0,
+   "gain_db": -1.0
+  }
+ ],
+ "notes": "Music: the ManiMind series opening ident (examples/canvas/_series/opening_ident.py; Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0 - credit required when published; VSCO-2 CE strings, harp, flute, CC0). Silent preview: no voice yet. Lower the music (about -8 dB) once the voice is mixed in."
+}

@@ -1,0 +1,61 @@
+{
+ "title": {
+  "tex": "[[t:\\text{特征向量}]]",
+  "engine": "xelatex"
+ },
+ "q": {
+  "tex": "[[q:\\text{哪些方向在变换后不转？}]]",
+  "engine": "xelatex"
+ },
+ "mat": {
+  "tex": "[[A:A]]=\\begin{bmatrix}[[a:2]]&[[b:1]]\\\\[[c:1]]&[[d:2]]\\end{bmatrix}"
+ },
+ "def": {
+  "tex": "[[A:A]]\\,[[v:\\color{#FFFF00}\\vec v]]=[[l:\\color{#FC6255}\\lambda]]\\,[[w:\\color{#FFFF00}\\vec v]]"
+ },
+ "def2": {
+  "tex": "[[A:A]]\\,[[v:\\color{#FFFF00}\\vec v]]=[[l:\\color{#FC6255}\\lambda]]\\,[[I:I]]\\,[[w:\\color{#FFFF00}\\vec v]]"
+ },
+ "def3": {
+  "tex": "[[A:A]]\\,[[v:\\color{#FFFF00}\\vec v]][[m:{}-{}]][[l:\\color{#FC6255}\\lambda]]\\,[[I:I]]\\,[[w:\\color{#FFFF00}\\vec v]][[eq:{}={}]][[z:\\vec 0]]"
+ },
+ "def4": {
+  "tex": "[[lp:(]][[A:A]][[m:{}-{}]][[l:\\color{#FC6255}\\lambda]]\\,[[I:I]][[rp:)]]\\,[[v:\\color{#FFFF00}\\vec v]][[eq:{}={}]][[z:\\vec 0]]"
+ },
+ "det": {
+  "tex": "[[det:\\det]][[lp:(]][[A:A]][[m:{}-{}]][[l:\\color{#FC6255}\\lambda]]\\,[[I:I]][[rp:)]][[eq:{}={}]][[z:0]]"
+ },
+ "poly": {
+  "tex": "[[p:(2-\\lambda)^2-1]][[eq:{}={}]][[z:0]]"
+ },
+ "roots": {
+  "tex": "[[l:\\color{#FC6255}\\lambda]][[eq:{}={}]][[r1:\\color{#FFFF00}3]],\\quad [[l2:\\color{#FC6255}\\lambda]][[eq2:{}={}]][[r2:\\color{#5CD0B3}1]]"
+ },
+ "shear": {
+  "tex": "[[n:\\text{剪切}]]\\;\\begin{bmatrix}1&1\\\\0&1\\end{bmatrix}",
+  "engine": "xelatex"
+ },
+ "rot": {
+  "tex": "[[n:\\text{旋转}]]\\;\\begin{bmatrix}0&-1\\\\1&0\\end{bmatrix}",
+  "engine": "xelatex"
+ },
+ "scale": {
+  "tex": "[[n:\\text{放大}]]\\;\\begin{bmatrix}2&0\\\\0&2\\end{bmatrix}",
+  "engine": "xelatex"
+ },
+ "power": {
+  "tex": "[[A:A]]^{[[n:n]]}\\vec u",
+  "engine": "latex"
+ },
+ "sum1": {
+  "tex": "[[s:\\text{特征向量：变换中不转的方向}]]",
+  "engine": "xelatex"
+ },
+ "sum2": {
+  "tex": "[[s:\\text{特征值：沿这个方向伸缩的倍数}]]",
+  "engine": "xelatex"
+ },
+ "matB": {
+  "tex": "[[A:A]]=\\begin{bmatrix}[[a:1]]&[[b:2]]\\\\[[c:2]]&[[d:1]]\\end{bmatrix}"
+ }
+}
