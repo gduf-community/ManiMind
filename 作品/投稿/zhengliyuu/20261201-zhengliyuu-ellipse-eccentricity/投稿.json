@@ -16,9 +16,9 @@
     "renderer": "组员未提供",
     "tts": "TTS 工具与版本组员未提供"
   },
-  "status": "draft",
-  "watched_full": false,
-  "listened_full": false,
+  "status": "self_checked",
+  "watched_full": true,
+  "listened_full": true,
   "videos": [
     {
       "version": "v001",
