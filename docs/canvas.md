@@ -80,9 +80,9 @@ PYTHONPATH=src manimgl_env/bin/python -m manimind.canvas.render examples/canvas/
 
 ## 配乐
 
-`scene.json` 里的 `music` 列表（`src`、`start`、`gain_db`）以恒定增益铺在配音下面，和配音直接相加，不做闪避、不做归一化。配乐用真乐器录音采样，由 `src/manimind/canvas/instruments.py` 演奏（来源与许可见 `ai/reference/第三方整合.md`）。
+`scene.json` 里的 `music` 列表（`src`、`start`、`gain_db`）以恒定增益铺在配音下面，和配音直接相加，不做闪避、不做归一化。配乐用真乐器录音采样（钢琴、弦乐的持续音/跳弓/拨弦），由 `src/manimind/canvas/instruments.py` 演奏（来源与许可见 `ai/reference/第三方整合.md`）。
 
-- **系列开场标识曲**：`examples/canvas/_series/opening_ident.py`，所有片子共用，不跟某一课的画面对位。D 小调巴洛克式对位，四音动机 D–A–D–F 是系列的记忆点。
+- **系列开场标识曲**：`examples/canvas/_series/opening_ident.py`，所有片子共用，不跟某一课的画面对位。语言来自对 3Blue1Brown 线性代数/微积分钢琴曲的风格统计（作曲者公开的 MIDI，只取统计特征、不引用旋律）：大调、大七/大九和弦、低音保持、宽音域踏板分解和弦、稀疏旋律、不用属到主的推进。D 大调 3/4 拍钢琴独奏，结尾停在开放的九音上。
 - **署名**：钢琴采样为 CC BY 3.0，用到它的成片发布时必须署名 Alexander Holm。
 - 采样只下载到 `runtime/cache/samples/`，不入库；钢琴采样逐个按实测音高校到 A4=440 Hz，弦乐的八度按采样库的命名约定确定，音分偏差按实测修正。
 
