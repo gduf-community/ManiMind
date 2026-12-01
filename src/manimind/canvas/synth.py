@@ -190,24 +190,43 @@ class Mix:
         self.dry = np.zeros((2, self.n))
 
     def add(self, sound, at, pan=0.0, gain=1.0):
+        """Mono sounds are panned (equal power); stereo (2, n) recordings keep their image and `pan` balances."""
         i = int(round(at * SR))
         if i >= self.n:
             return
-        s = sound[: self.n - i] * gain
+        if i < 0:
+            sound = sound[..., -i:]
+            i = 0
         left, right = math.cos((pan + 1) * math.pi / 4), math.sin((pan + 1) * math.pi / 4)   # equal-power pan
+        if np.ndim(sound) == 2:
+            s = sound[:, : self.n - i] * gain
+            self.dry[0, i:i + s.shape[1]] += math.sqrt(2) * left * s[0]
+            self.dry[1, i:i + s.shape[1]] += math.sqrt(2) * right * s[1]
+            return
+        s = sound[: self.n - i] * gain
         self.dry[0, i:i + len(s)] += left * s
         self.dry[1, i:i + len(s)] += right * s
 
-    def render(self, reverb=0.35, room=2.4, predelay=0.02, seed=11, fade_out=None):
-        """Dry + seeded noise-tail reverb (decorrelated L/R); optional fade-out window (start, end) in s."""
+    def render(self, reverb=0.35, room=2.4, predelay=0.02, seed=11, fade_out=None, soft_clip=True):
+        """Dry + seeded hall reverb (decorrelated L/R); optional fade-out window (start, end) in s.
+
+        The hall: sparse early reflections, then a noise tail whose highs die about twice as fast as its
+        lows (air and wall absorption), so the room sounds like a room rather than a flat hiss.
+        """
+        from scipy.signal import butter, sosfilt
         rng = np.random.default_rng(seed)
         m = int(room * SR)
-        tail = np.exp(-np.arange(m) / (room * SR / 6.9))      # -60 dB at `room` seconds
+        t = np.arange(m) / SR
+        lo_sos, hi_sos = butter(2, 1800, "low", fs=SR, output="sos"), butter(2, 1800, "high", fs=SR, output="sos")
         wet = np.zeros_like(self.dry)
         for ch in range(2):
-            ir = rng.normal(0, 1, m) * tail
+            noise = rng.normal(0, 1, m)
+            ir = sosfilt(lo_sos, noise) * np.exp(-t / (room / 6.9)) + 0.6 * sosfilt(hi_sos, noise) * np.exp(-t / (room / 13.8))
+            ir *= np.clip(t / 0.06, 0, 1)                        # the dense tail builds up after the early part
+            for _ in range(10):                                   # early reflections, 7..60 ms
+                k = int(rng.uniform(0.007, 0.06) * SR)
+                ir[k] += rng.uniform(0.6, 1.4) * (1 - k / (0.08 * SR)) * 3
             ir = np.concatenate([np.zeros(int(predelay * SR)), ir])
-            ir = np.convolve(ir, np.ones(8) / 8, mode="same")   # darken the tail a little
             wet[ch] = fftconvolve(self.dry[ch], ir)[: self.n]
         wet *= np.abs(self.dry).max() / (np.abs(wet).max() + 1e-9)
         out = (1 - reverb) * self.dry + reverb * wet
@@ -217,7 +236,7 @@ class Mix:
             g[a:b] = 0.5 * (1 + np.cos(np.linspace(0, math.pi, b - a)))
             g[b:] = 0
             out *= g
-        return np.tanh(out * 1.1) / 1.1                       # gentle soft clip, no hard clipping
+        return np.tanh(out * 1.1) / 1.1 if soft_clip else out   # gentle soft clip, no hard clipping
 
 
 def write_wav(path: Path, stereo: np.ndarray, peak_dbfs=-3.0):

@@ -1,6 +1,7 @@
 """Opening music for the eigenvector lesson — an original cue in Classical-period style, composed against the picture.
 
-Piano with a small string section (violin II, viola, cello, bass), D major, 4/4, quarter = 0.5 s (120),
+Played by recorded instruments (manimind.canvas.instruments): Salamander grand piano (CC BY 3.0, credit
+Alexander Holm) and VSCO-2 string sections (CC0). Piano with strings (violins II, violas, cellos, bass), D major, 4/4, quarter = 0.5 s (120),
 12.5 s. A two-bar antecedent asks the question and stops on a half cadence; the answer comes as a
 perfect authentic cadence (with a cadential trill) exactly when the first matrix starts to move.
 
@@ -19,7 +20,10 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+from manimind.canvas import instruments as ins  # noqa: E402
 from manimind.canvas import synth as s  # noqa: E402
+
+import numpy as np  # noqa: E402
 
 Q = 0.5                                                     # seconds per quarter note
 ARROW_T = [5.0 + i * 0.08 / (1 + 0.08 * 15) for i in range(16)]   # arrow i starts growing (lesson.js)
@@ -60,29 +64,52 @@ LH_CHORDS = [(7, 1, ["A2", "C#3", "E3"], 0.40), (12, 1, ["A2", "D3", "F#3"], 0.4
              (14, 10, ["D2", "D3"], 0.50)]
 
 
-def score(duration=12.5):
-    m = s.Mix(duration)
-    for k, (b, n, cello, viola, vln2, bass) in enumerate(STRINGS):
-        dur = n * Q + 0.05                                   # legato: each chord overlaps the next by its release
-        first = k == 0
-        for part, (note, pan, amp) in enumerate([(cello, 0.45, 0.075), (viola, 0.15, 0.06), (vln2, -0.35, 0.055),
-                                                  (bass, 0.6, 0.06)]):
-            m.add(s.bowed(note, dur, amp, attack=1.2 if first else 0.12, release=0.35 if k < len(STRINGS) - 1 else 2.0,
-                          seed=40 * k + part, swell=0.25 if n >= 2 else 0.0), b * Q, pan)
+def _legato(rows):
+    """Per string part: merge a note that simply continues into the next chord (common tone) into one bow."""
+    merged = []
+    for b, n, note in rows:
+        if merged and merged[-1][2] == note and abs(merged[-1][0] + merged[-1][1] - b) < 1e-9:
+            merged[-1] = (merged[-1][0], merged[-1][1] + n, note)
+        else:
+            merged.append((b, n, note))
+    return merged
+
+
+def score(duration=12.5, buses=False):
+    rng = np.random.default_rng(7)                          # humanising: fixed seed, same result every time
+    jitter = lambda: float(rng.normal(0, 0.006))           # noqa: E731
+    strings, piano = s.Mix(duration), s.Mix(duration)
+    parts = {"cellos": (2, 0.35, 0.95), "violas": (1, 0.1, 0.9), "violins": (3, -0.35, 0.8), "contrabass": (4, 0.55, 0.55)}
+    for inst, (col, pan, gain) in parts.items():
+        rows = _legato([(row[0], row[1], row[col]) for row in STRINGS])
+        for k, (b, n, note) in enumerate(rows):
+            last = k == len(rows) - 1
+            dyn = 0.25 if b < 8 else 0.4 if b < 14 else 0.3
+            snd = ins.bowed(inst, note, n * Q + 0.06, dyn=dyn, fade_in=1.3 if b == 0 else 0.0,
+                            release=2.5 if last else 0.35)
+            strings.add(snd, b * Q - 0.05 + jitter(), pan, gain)   # bowed attacks speak a little late
     for b, n, note, vel in MELODY:
-        m.add(s.piano(note, n * Q + 0.1, vel), b * Q, -0.05)
+        roll = 0.012 * sum(1 for bb, _, nn, _ in MELODY if bb == b and ins._midi(nn) < ins._midi(note))
+        piano.add(ins.piano(note, n * Q + 0.08, vel + float(rng.normal(0, 0.02))), b * Q + roll + jitter())
     for i, note in enumerate(TRILL):
-        m.add(s.piano(note, 0.09, 0.42 if i % 2 else 0.48), (13 + i / 8) * Q, -0.05)
+        piano.add(ins.piano(note, 0.07, 0.40 if i % 2 else 0.46), (13 + i / 8) * Q + jitter() * 0.5)
     for b, n, pattern in ALBERTI:
         for i in range(int(n * 2)):
-            note = pattern[i % 4]
-            m.add(s.piano(note, Q / 2 + 0.05, 0.30 if i % 4 else 0.36), (b + i / 2) * Q, -0.25)
+            vel = (0.30 if i % 4 else 0.35) + float(rng.normal(0, 0.015))
+            piano.add(ins.piano(pattern[i % 4], Q / 2 + 0.04, vel), (b + i / 2) * Q + jitter())
     for b, n, notes, vel in LH_CHORDS:
-        for note in notes:
-            m.add(s.piano(note, n * Q + 0.1, vel), b * Q, -0.25)
-    for i, (t, note) in enumerate(zip(ARROW_T, RUN)):     # one note per arrow; the real piano is low-left, high-right
-        m.add(s.piano(note, 1.0 - (t - 5.0), 0.40 + 0.012 * i), t, -0.45 + 0.6 * i / 15)
-    return m.render(reverb=0.30, room=2.2, predelay=0.025, fade_out=(9.5, 12.2))
+        for j, note in enumerate(notes):
+            piano.add(ins.piano(note, n * Q + 0.1, vel), b * Q + 0.01 * j + jitter())
+    for i, (t, note) in enumerate(zip(ARROW_T, RUN)):     # one note per arrow (scale run)
+        piano.add(ins.piano(note, 1.0 - (t - 5.0), 0.36 + 0.012 * i), t)
+    if buses:
+        return strings, piano
+    mix = s.Mix(duration)
+    mix.dry = strings.dry * STRINGS_GAIN + piano.dry
+    return mix.render(reverb=0.22, room=2.3, predelay=0.022, fade_out=(9.5, 12.2), soft_clip=False)
+
+
+STRINGS_GAIN = 0.36   # strings ~3.5 LU under the piano (measured on the two buses)
 
 
 if __name__ == "__main__":

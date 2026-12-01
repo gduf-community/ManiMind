@@ -29,10 +29,10 @@
  ],
  "music": [
   {
-   "src": "outputs/eigen-canvas-sample-20261127/music-v003/opening.wav",
+   "src": "outputs/eigen-canvas-sample-20261127/music-v004/opening.wav",
    "start": 0.0,
    "gain_db": -1.0
   }
  ],
- "notes": "Opening music: opening_music.py (original Classical-style cue for piano and strings, cues tied to lesson.js CUES). Silent preview: no voice yet. Music gain -1 dB suits the silent preview; lower it (about -8 dB) once the voice is mixed in."
+ "notes": "Opening music: opening_music.py (original Classical-style cue played by recorded instruments: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0 - credit required when published; VSCO-2 CE strings, CC0). Silent preview: no voice yet. Music gain -1 dB suits the silent preview; lower it (about -8 dB) once the voice is mixed in."
 }
