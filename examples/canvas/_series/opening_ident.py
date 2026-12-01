@@ -1,14 +1,13 @@
 """ManiMind series opening ident — an original ~13 s cue that opens every film (not tied to any one picture).
 
-Character: rational and calm. Baroque procedure in D minor at quarter = 0.55 s (109 bpm), played softly
-and legato, like a prelude rather than a toccata:
-  bar 1    the subject alone on piano, quiet sixteenths:  D A D F | E A E G | F A F A | G E C# E
-           (one shape, moved up a step each beat: a rule you can hear)
-  bar 2    the bass answers with the same subject two octaves down; cellos pluck each beat;
-           the right hand adds a countersubject falling in thirds
-  bars 3-4 a circle of fifths, one chord per beat: Dm Gm C F Bb E° A7 A7 — piano keeps one arpeggio
-           shape, violins and violas hold soft legato lines falling in step, cellos and bass pluck the roots
-  bar 5    a slight ritardando; the signature D-A-D-F once on piano in octaves, then a quiet D minor chord
+Character: rational and unhurried. Baroque procedure in D minor at quarter = 0.65 s (92 bpm), in eighths
+and quarters only, soft and legato:
+  bar 1   the subject alone on piano, eighths:  D A D F | E A E G   (one shape, moved up a step)
+  bar 2   the bass answers two octaves down; above it the countersubject falls in quarters F E D C#
+          (the D is held over the A harmony and resolves to C#: a 4-3 suspension)
+  bar 3   cadence chords, one per beat: Dm Gm E° A7 (i iv ii° V); cellos and bass pluck the roots,
+          violins and violas hold soft lines; the last two beats slow down
+  bar 4   the signature D-A-D in slow quarters on piano octaves; its F arrives inside the final D minor chord
 
 The four-note head D-A-D-F is the series' memory point: it opens the cue, returns in the bass, and closes it.
 Recorded instruments (manimind.canvas.instruments): Salamander Grand Piano V3 (CC BY 3.0 — credit
@@ -26,11 +25,10 @@ import numpy as np  # noqa: E402
 from manimind.canvas import instruments as ins  # noqa: E402
 from manimind.canvas import synth as s  # noqa: E402
 
-Q = 0.55                 # quarter note, seconds
-S = Q / 4                # sixteenth
-DURATION = 13.0
+Q = 0.65                 # quarter note, seconds
+DURATION = 13.5
 STRINGS_UNDER_PIANO_DB = 6.0
-RIT_FROM, RIT_OVER, RIT = 14.0, 2.0, 1.25    # from beat 14, over 2 beats, slow to 1.25 x the beat length
+RIT_FROM, RIT_OVER, RIT = 10.0, 2.0, 1.2     # from beat 10, over 2 beats, slow to 1.2 x the beat length
 
 
 def at(beat):
@@ -44,21 +42,17 @@ def at(beat):
     return (RIT_FROM + secs) * Q
 
 
-SUBJECT = ["D5", "A4", "D5", "F5", "E5", "A4", "E5", "G5", "F5", "A4", "F5", "A5", "G5", "E5", "C#5", "E5"]
-COUNTER = ["A5", "F5", "G5", "E5", "F5", "D5", "E5", "C#5"]                      # eighths, falling thirds
-# circle of fifths, one chord per beat: piano sixteenths, violins / violas eighths, cellos + bass quarters
-CIRCLE = [
-    (["D5", "F5", "A5", "F5"], "A4", "D4", "D3", "D2"),
-    (["D5", "G5", "Bb5", "G5"], "G4", "D4", "G2", "G1"),
-    (["C5", "E5", "G5", "E5"], "G4", "C4", "C3", "C2"),
-    (["C5", "F5", "A5", "F5"], "F4", "C4", "F2", "F1"),
-    (["Bb4", "D5", "F5", "D5"], "F4", "Bb3", "Bb2", "Bb1"),
-    (["Bb4", "E5", "G5", "E5"], "E4", "Bb3", "E2", "E1"),
-    (["A4", "C#5", "E5", "G5"], "E4", "A3", "A2", "A1"),
-    (["A5", "G5", "E5", "C#5"], "C#5", "A3", "A2", "A1"),
+SUBJECT = ["D5", "A4", "D5", "F5", "E5", "A4", "E5", "G5"]                      # eighths
+COUNTER = ["F5", "E5", "D5", "C#5"]                                                # quarters (D5 = suspension)
+# cadence, one chord per beat: piano eighths, violins, violas, cellos/bass root (pizz)
+CADENCE = [
+    (["F5", "A5"], "A4", "D4", "D3", "D2"),
+    (["G5", "Bb5"], "Bb4", "D4", "G2", "G1"),
+    (["E5", "G5"], "Bb4", "E4", "E2", "E2"),
+    (["C#5", "E5"], "A4", "E4", "A2", "A1"),
 ]
-HEAD = ["D", "A", "D", "F"]
-FINAL_PIANO = ["D2", "A2", "D3", "F3", "A3", "D4"]
+HEAD = ["D", "A", "D"]                       # quarters; the F lands in the final chord
+FINAL_PIANO = ["D2", "A2", "D3", "F3", "A3", "D4", "F4", "F5"]
 FINAL_STRINGS = {"violins": ["F4", "A4"], "violas": ["D4"], "cellos": ["D3"]}
 
 
@@ -85,50 +79,48 @@ def score(buses=False):
 
     def pizz(inst, note, beat, dyn, pan):
         take[inst] += 1
-        strings.add(ins.short(inst, note, dyn, 1.6, take=take[inst], art="pizz"), at(beat) + jit() - 0.01, pan)
+        strings.add(ins.short(inst, note, dyn, 1.8, take=take[inst], art="pizz"), at(beat) + jit() - 0.01, pan)
 
     def key(note, beat, vel, beats):
         piano.add(ins.piano(note, at(beat + beats) - at(beat), vel), at(beat) + jit())
 
-    # bar 1: the subject alone, quiet and legato (a little weight on each beat)
+    # bar 1: the subject alone, eighths, legato (a little weight on each beat)
     for i, n in enumerate(SUBJECT):
-        key(n, i / 4, 0.48 if i % 4 == 0 else 0.42, 0.27)
-    # bar 2: the bass answers two octaves down; cellos pluck the beats; countersubject above
+        key(n, i / 2, 0.44 if i % 2 == 0 else 0.39, 0.52)
+    # bar 2: the bass answers two octaves down; countersubject in quarters above (4-3 suspension)
     for i, n in enumerate(SUBJECT):
-        key(down(n, 2), 4 + i / 4, 0.47 if i % 4 == 0 else 0.41, 0.27)
-        if i % 4 == 0:
-            pizz("cellos", down(n, 2), 4 + i / 4, 0.35, 0.4)
+        key(down(n, 2), 4 + i / 2, 0.43 if i % 2 == 0 else 0.38, 0.52)
     for i, n in enumerate(COUNTER):
-        key(n, 4 + i / 2, 0.40, 0.48)
-    # bars 3-4: circle of fifths
+        key(n, 4 + i, 0.40, 1.0)
+    pizz("cellos", "D3", 4, 0.3, 0.4)
+    pizz("cellos", "A2", 6, 0.3, 0.4)
+    # bar 3: cadence i iv ii° V, slowing over the last two beats
     upper = {"violins": [], "violas": []}
-    for k, (arp, vln, vla, vc, cb) in enumerate(CIRCLE):
+    for k, (pair, vln, vla, vc, cb) in enumerate(CADENCE):
         b = 8 + k
-        for i, n in enumerate(arp):
-            key(n, b + i / 4, 0.44 if i == 0 else 0.40, 0.27)
-        key(vc, b, 0.42, 0.95)
-        pizz("cellos", vc, b, 0.35, 0.4)
-        pizz("contrabass", cb, b, 0.4, 0.55)
+        for i, n in enumerate(pair):
+            key(n, b + i / 2, 0.40 if i == 0 else 0.37, 0.52)
+        key(vc, b, 0.40, 1.0)
+        pizz("cellos", vc, b, 0.32, 0.4)
+        pizz("contrabass", cb, b, 0.38, 0.55)
         upper["violins"].append((b, 1, vln))
         upper["violas"].append((b, 1, vla))
     for inst, pan in (("violins", -0.45), ("violas", 0.1)):
         for j, (b, n, note) in enumerate(_legato(upper[inst])):
-            strings.add(ins.bowed(inst, note, at(b + n) - at(b) + 0.05, dyn=0.2, fade_in=0.5 if j == 0 else 0.0,
+            strings.add(ins.bowed(inst, note, at(b + n) - at(b) + 0.05, dyn=0.18, fade_in=0.5 if j == 0 else 0.0,
                                   release=0.4), at(b) - 0.04, pan)
-    # bar 5: the signature once, on piano in octaves, then a quiet D minor chord
+    # bar 4: the signature D-A-D in slow quarters (piano octaves); F arrives inside the final chord
     for i, pc in enumerate(HEAD):
         for octave in (4, 5):
-            key(f"{pc}{octave}", 16 + i / 2, 0.50, 0.48)
-    pizz("cellos", "D3", 16, 0.4, 0.4)
-    pizz("contrabass", "D2", 16, 0.45, 0.55)
+            key(f"{pc}{octave}", 12 + i, 0.44, 0.95)
+    pizz("contrabass", "D2", 12, 0.35, 0.55)
     for n in FINAL_PIANO:
-        key(n, 18, 0.45, 4.0)
-    key("D5", 18, 0.42, 4.0)
-    pizz("contrabass", "D2", 18, 0.4, 0.55)
+        key(n, 15, 0.52 if n.startswith("F") and n != "F3" else 0.40, 5.0)   # let the minor third speak
+    pizz("contrabass", "D2", 15, 0.35, 0.55)
     for inst, notes in FINAL_STRINGS.items():
         pan = {"violins": -0.45, "violas": 0.1, "cellos": 0.4}[inst]
         for n in notes:
-            strings.add(ins.bowed(inst, n, at(21) - at(18), dyn=0.2, fade_in=0.35, release=1.2), at(18) - 0.04, pan)
+            strings.add(ins.bowed(inst, n, at(18) - at(15), dyn=0.18, fade_in=0.4, release=1.3), at(15) - 0.04, pan)
     if buses:
         return strings, piano
     # balance: strings sit STRINGS_UNDER_PIANO_DB below the piano (RMS over the cue; deterministic)
@@ -136,7 +128,7 @@ def score(buses=False):
     gain = rms(piano.dry) / rms(strings.dry) * 10 ** (-STRINGS_UNDER_PIANO_DB / 20)
     mix = s.Mix(DURATION)
     mix.dry = piano.dry + gain * strings.dry
-    return mix.render(reverb=0.2, room=2.0, predelay=0.02, fade_out=(12.2, 12.95), soft_clip=False)
+    return mix.render(reverb=0.2, room=2.0, predelay=0.02, fade_out=(12.6, 13.45), soft_clip=False)
 
 
 if __name__ == "__main__":
