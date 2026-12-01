@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "20261201-zhengliyuu-ellipse-eccentricity",
+  "title": "椭圆的离心率：e 变大时图形怎样变",
+  "subject": "高中数学",
+  "scene_id": "HM-026",
+  "author": {
+    "github": "ZhengLiYuu",
+    "name": "（组内称呼待补）"
+  },
+  "created_at": "2026-12-01",
+  "based_on": [],
+  "tools": {
+    "model": "DeepSeek（具体型号与模式组员未提供）",
+    "agent": "组员未提供",
+    "renderer": "组员未提供",
+    "tts": "TTS 工具与版本组员未提供"
+  },
+  "status": "self_checked",
+  "watched_full": true,
+  "listened_full": true,
+  "videos": [
+    {
+      "version": "v001",
+      "role": "final",
+      "url": null,
+      "sha256": "2fb08426be32db25689b8e8d0a8e767908f99665c241df206e2b79920cb44608",
+      "size_bytes": 4322859,
+      "duration_seconds": 39.2,
+      "resolution": "1920x1080",
+      "audio": "tts",
+      "captions": true
+    }
+  ]
+}
