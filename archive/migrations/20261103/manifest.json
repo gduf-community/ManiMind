@@ -42,7 +42,7 @@
       "status": "physically_moved",
       "source_sha256": "db0c9d7ee147627b280039607252f793f28bb8a505e0677bacb7f784fed1cb34",
       "moved_sha256": "db0c9d7ee147627b280039607252f793f28bb8a505e0677bacb7f784fed1cb34",
-      "current_sha256": "57a5b48862efacfe81433d2bba0edfe918c86de9363eecb571ce2d07b04f0f1e",
+      "current_sha256": "fe52ce23605cefb7df3967e35db0d8f79ea7493ad0abfefb73b83675d6bfb3ec",
       "publication": "public_candidate",
       "safety_findings": [],
       "modification": "AI reference relocation/priority navigation",
