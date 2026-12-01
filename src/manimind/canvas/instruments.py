@@ -46,11 +46,14 @@ STRING_SECTIONS = {   # instrument -> sustained (vibrato) folder
     "cellos": "vsco2/Strings/Cello Section/susvib",
     "contrabass": "vsco2/Strings/Solo Contrabass/SusVib",
 }
-STRING_SHORT = {      # articulation -> instrument -> folder (two round-robin takes per note and layer)
+STRING_SHORT = {      # articulation -> instrument -> folder (round-robin takes where recorded); "one" = one-shot
     "spic": {"violins": "vsco2/Strings/Violin Section/Spic", "violas": "vsco2/Strings/Viola Section/spic",
              "cellos": "vsco2/Strings/Cello Section/spic", "contrabass": "vsco2/Strings/Solo Contrabass/Spic"},
-    "pizz": {"cellos": "vsco2/Strings/Cello Section/pizzT", "contrabass": "vsco2/Strings/Solo Contrabass/Pizz"},
+    "pizz": {"violins": "vsco2/Strings/Violin Section/Pizz", "violas": "vsco2/Strings/Viola Section/pizz",
+             "cellos": "vsco2/Strings/Cello Section/pizzT", "contrabass": "vsco2/Strings/Solo Contrabass/Pizz"},
+    "one": {"harp": "vsco2/Strings/Harp", "glock": "vsco2/Percussion/Glock"},
 }
+STRING_SECTIONS["flute"] = "vsco2/Woodwinds/Flute/susvib"   # sustained winds use the same path as strings
 
 
 def _read(path: Path):
@@ -93,6 +96,7 @@ def _pitch(mono, guess_hz):
         if ac[i] > 0.75:
             a, b, c = ac[i - 1], ac[i], ac[i + 1]
             d = 0.5 * (a - c) / (a - 2 * b + c + 1e-12)     # parabolic peak refine
+            d = d if abs(d) <= 1 else 0.0                    # a flat or odd peak: keep the integer lag
             best = SR / (i + d)
             break
     return best
@@ -194,8 +198,9 @@ def bowed(instrument, note, dur, dyn=0.5, fade_in=0.0, release=0.4):
 
 
 def short(instrument, note, dyn=0.6, length=0.25, take=1, art="spic"):
-    """A short string note — spiccato ("spic") or pizzicato ("pizz") — by a real section: soft/loud recordings
-    crossfaded by `dyn`, alternating recorded takes by `take` (1, 2, ...), cut to `length` s with a 25 ms fade."""
+    """A short or one-shot note — spiccato ("spic"), pizzicato ("pizz"), or a let-ring instrument such as harp
+    or glockenspiel ("one") — from real recordings: soft/loud layers crossfaded by `dyn`, alternating recorded
+    takes by `take` (1, 2, ...), cut to `length` s with a 25 ms fade."""
     target = _midi(note)
     rows = string_index(instrument, art)
     layers = sorted({r[1] for r in rows})
