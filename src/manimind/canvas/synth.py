@@ -1,6 +1,7 @@
 """A small deterministic synthesizer for original film music (numpy/scipy only, no samples, no models).
 
-Voices: FM bell/celesta, Karplus-Strong pluck, detuned additive pad, sine bass. A seeded noise-tail
+Voices: modelled piano and bowed strings (for classical writing), plus FM bell/celesta, Karplus-Strong
+pluck, detuned additive pad and sine bass. A seeded noise-tail
 convolution reverb glues them. Everything is a pure function of its arguments and the seed, so the
 same score always renders the same samples.
 
@@ -108,6 +109,77 @@ def sine(note, dur=3.0, amp=0.25, attack=0.4, release=1.2):
     f = hz(note)
     tone = np.sin(2 * math.pi * f * t) + 0.12 * np.sin(2 * math.pi * 2 * f * t)
     return amp * tone * envelope(len(t), attack=attack, release=release)
+
+
+def _midi(note):
+    return 69 + 12 * math.log2(hz(note) / 440.0)
+
+
+def piano(note, dur=1.0, vel=0.6, tail=0.35):
+    """Modelled piano tone: stiff-string (inharmonic) partials, hammer-position comb, two detuned unison
+    strings that beat slowly, two-stage decay (prompt sound + aftersound), a short hammer knock, and the
+    damper falling `dur` seconds after the key goes down. `vel` 0..1 sets loudness and brightness."""
+    f0, midi = hz(note), _midi(note)
+    t = _t(dur + tail)
+    B = 8e-5 * 2 ** ((midi - 48) / 12 * 0.9)               # inharmonicity grows up the keyboard
+    tau0 = float(np.clip(4.5 * (262 / f0) ** 0.65, 0.6, 14))
+    bright = 4 + 12 * vel
+    out = np.zeros_like(t)
+    norm = 0.0
+    n = 1
+    while True:
+        fn = n * f0 * math.sqrt(1 + B * n * n)
+        if fn > 11000 or n > 40:
+            break
+        a = math.exp(-(n - 1) / bright) / n ** 0.6 * (abs(math.sin(math.pi * n / 8.3)) + 0.12)
+        taun = tau0 / (1 + 0.09 * n + 0.004 * n * n)
+        env = 0.62 * np.exp(-t / (0.22 * taun)) + 0.38 * np.exp(-t / taun)
+        ph = 2 * math.pi * ((n * 0.6180339) % 1)
+        for d in (-0.00022, 0.00022):                        # ~0.4 cent each way: slow unison beating
+            out += 0.5 * a * env * np.sin(2 * math.pi * fn * (1 + d * (1 + 0.1 * n)) * t + ph)
+        norm += a * a
+        n += 1
+    out /= math.sqrt(norm) + 1e-9
+    rng = np.random.default_rng(int(midi * 100 + vel * 1000))
+    knock = rng.normal(0, 1, len(t)) * np.exp(-t / 0.004)
+    knock = np.convolve(knock, np.ones(10) / 10, mode="same")
+    out += 0.05 * vel * knock
+    damp = np.where(t > dur, np.exp(-(t - dur) / (0.09 if midi < 90 else 0.6)), 1.0)
+    return 0.30 * vel ** 1.5 * out * damp * envelope(len(t), attack=0.0015, release=0.03)
+
+
+def _body(f):
+    """Rough violin-family body response: low wood resonance, nasal mid, bridge hill, and air roll-off."""
+    return (0.55 + 0.8 * np.exp(-((f - 450) / 230) ** 2) + 0.35 * np.exp(-((f - 1100) / 380) ** 2)
+            + 0.6 * np.exp(-((f - 2800) / 850) ** 2)) / np.sqrt(1 + (f / 3600) ** 4)
+
+
+def bowed(note, dur=2.0, amp=0.08, attack=0.25, release=0.45, vibrato=0.0032, players=3, seed=0, swell=0.0):
+    """A string section on one note: `players` slightly detuned bowed (saw-like) voices with delayed vibrato,
+    a body filter and a little bow noise. `swell` > 0 adds a crescendo over the note (messa di voce)."""
+    f0 = hz(note)
+    t = _t(dur + release)
+    rng = np.random.default_rng(seed)
+    out = np.zeros_like(t)
+    nmax = max(1, int(9000 / f0))
+    k = np.arange(1, nmax + 1)
+    gains = _body(k * f0) / k * np.exp(-k / 30)
+    for v in range(players):
+        det = rng.uniform(-0.0018, 0.0018)
+        rate, vph = rng.uniform(5.0, 6.1), rng.uniform(0, 2 * math.pi)
+        onset = np.clip((t - 0.18 - 0.1 * rng.uniform()) / 0.45, 0, 1)
+        inst = f0 * (1 + det) * (1 + vibrato * onset * np.sin(2 * math.pi * rate * t + vph)
+                                 + 0.0006 * np.sin(2 * math.pi * (0.27 + 0.11 * v) * t + v))
+        phase = 2 * math.pi * np.cumsum(inst) / SR + rng.uniform(0, 2 * math.pi)
+        for n, g in zip(k, gains):
+            out += g * np.sin(n * phase + 1.7 * n * v)
+    out /= np.abs(out).max() + 1e-9
+    hiss = np.convolve(rng.normal(0, 1, len(t)), [1, -1], mode="same") * 0.01
+    shape = envelope(len(t), attack=attack, release=release)
+    shape = shape * shape * (3 - 2 * shape)                 # bowed attack/release: smoothstep, no corner
+    if swell:
+        shape = shape * (1 - swell + swell * np.sin(np.pi * np.clip(t / (dur + release), 0, 1)))
+    return amp * (out + hiss) * shape
 
 
 class Mix:

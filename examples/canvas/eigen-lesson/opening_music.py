@@ -1,12 +1,17 @@
-"""Opening music for the eigenvector lesson — an original cue composed against the picture.
+"""Opening music for the eigenvector lesson — an original cue in Classical-period style, composed against the picture.
 
-D major, 12.5 s. Every entry sits on a visual event of lesson.js (CUES):
-  0.30 title starts writing      bell motif D5 A5 F#5 E5 (statement)
-  1.40 question writes           answer phrase B4 D5 F#5 A5 -> E6 left open (it is a question)
-  4.00 the grid spreads out      bass B1 and pad move to Bm9
-  5.00 16 arrows grow, staggered one pluck per arrow, B3 ... B6, panned left to right
-  6.00 matrix card is written    soft bell chord D-F#-A
-  7.00 the plane starts moving   pad moves to Gmaj7(#11), then everything fades by 12 s
+Piano with a small string section (violin II, viola, cello, bass), D major, 4/4, quarter = 0.5 s (120),
+12.5 s. A two-bar antecedent asks the question and stops on a half cadence; the answer comes as a
+perfect authentic cadence (with a cadential trill) exactly when the first matrix starts to move.
+
+  0.0  I        strings swell in, piano Alberti bass        title writes from 0.3
+  0.5           melody rises  A4 D5 F#5 A5                  question writes at 1.4
+  2.0  ii6 - I6/4 - V   melody falls G5 F#5 E5, half cadence held (the question stays open)
+  4.0  vi       the grid spreads: new phrase in B minor
+  5.0  IV       one scale-run note per arrow (16 arrows, staggered as B3.lagged)
+  6.0  I6/4 - V7    cadential 3-2-1 with a trill on E5
+  7.0  I        cadence lands as the plane starts moving; plagal close IV6/4 - I, fade by 12.2 s
+
     manimgl_env/bin/python examples/canvas/eigen-lesson/opening_music.py OUT.wav
 """
 
@@ -16,40 +21,68 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
 from manimind.canvas import synth as s  # noqa: E402
 
-# Arrow i of 16 starts growing at 5.0 + i * 0.08 / (1 + 0.08 * 15) s (B3.lagged with lag 0.08 over 1 s).
-ARROW_T = [5.0 + i * 0.08 / (1 + 0.08 * 15) for i in range(16)]
-GLISS = ["B3", "D4", "E4", "F#4", "A4", "B4", "D5", "E5", "F#5", "A5", "B5", "D6", "E6", "F#6", "A6", "B6"]
+Q = 0.5                                                     # seconds per quarter note
+ARROW_T = [5.0 + i * 0.08 / (1 + 0.08 * 15) for i in range(16)]   # arrow i starts growing (lesson.js)
+RUN = ["G3", "A3", "B3", "C#4", "D4", "E4", "F#4", "G4", "A4", "B4", "C#5", "D5", "E5", "F#5", "G5", "A5"]
+
+# strings: (beat, beats, cello, viola, violin II, bass); voice-led chord by chord
+STRINGS = [
+    (0, 4, "D3", "A3", "F#4", "D2"),      # I
+    (4, 1, "G2", "B3", "E4", "G1"),       # ii6
+    (5, 1, "A2", "D4", "F#4", "A1"),      # I6/4 (cadential)
+    (6, 2, "A2", "C#4", "E4", "A1"),      # V  -- half cadence
+    (8, 2, "B2", "D4", "F#4", "B1"),      # vi
+    (10, 2, "G2", "D4", "G4", "G1"),      # IV
+    (12, 1, "A2", "D4", "F#4", "A1"),     # I6/4
+    (13, 1, "A2", "C#4", "G4", "A1"),     # V7
+    (14, 2, "D3", "D4", "F#4", "D2"),     # I  -- perfect authentic cadence
+    (16, 2, "D3", "B3", "G4", "D2"),      # IV6/4 over the tonic pedal
+    (18, 7, "D3", "A3", "F#4", "D2"),     # I
+]
+
+# piano right hand: (beat, beats held, note, velocity)
+MELODY = [
+    (1.0, 0.5, "A4", 0.50), (1.5, 0.5, "D5", 0.55), (2.0, 1.0, "F#5", 0.62), (3.0, 1.0, "A5", 0.68),
+    (4.0, 1.0, "G5", 0.62), (5.0, 1.0, "F#5", 0.58), (6.0, 2.0, "E5", 0.55),
+    (8.0, 0.5, "F#5", 0.50), (8.5, 0.5, "E5", 0.45), (9.0, 1.0, "D5", 0.50),
+    (12.0, 1.0, "F#5", 0.62),
+    (14.0, 2.0, "D5", 0.60), (14.0, 2.0, "A4", 0.45), (14.0, 2.0, "F#4", 0.42),
+    (16.0, 2.0, "D5", 0.40), (16.0, 2.0, "B4", 0.36), (16.0, 2.0, "G4", 0.34),
+    (18.0, 6.0, "D5", 0.40), (18.0, 6.0, "A4", 0.34), (18.0, 6.0, "F#4", 0.32),
+]
+# cadential trill on E5 (starting on the upper note) with a two-note turn into the tonic at beat 14
+TRILL = ["F#5", "E5", "F#5", "E5", "F#5", "E5", "D5", "E5"]
+
+# piano left hand: Alberti bass (low-high-middle-high in eighths), then block chords
+ALBERTI = [(0, 4, ["D3", "A3", "F#3", "A3"]), (4, 1, ["G3", "E4", "B3", "E4"]), (5, 1, ["A3", "F#4", "D4", "F#4"]),
+           (6, 1, ["A3", "E4", "C#4", "E4"]), (8, 2, ["B2", "F#3", "D3", "F#3"])]
+LH_CHORDS = [(7, 1, ["A2", "C#3", "E3"], 0.40), (12, 1, ["A2", "D3", "F#3"], 0.45), (13, 1, ["A2", "C#3", "G3"], 0.45),
+             (14, 10, ["D2", "D3"], 0.50)]
 
 
 def score(duration=12.5):
     m = s.Mix(duration)
-    # pads (chord changes on the grid and on the first transformation)
-    m.add(s.pad(["D3", "A3", "C#4", "E4", "F#4"], dur=4.6, amp=0.10, attack=1.6, release=1.4), 0.0)
-    m.add(s.pad(["B2", "F#3", "A3", "C#4", "D4"], dur=4.2, amp=0.10, attack=0.9, release=1.4), 3.6)
-    m.add(s.pad(["G2", "D3", "F#3", "B3", "C#4"], dur=5.4, amp=0.09, attack=1.0, release=2.6), 7.0)
-    # bass
-    m.add(s.sine("D2", dur=4.4, amp=0.16, attack=1.2, release=1.2), 0.0)
-    m.add(s.sine("B1", dur=3.6, amp=0.20, attack=0.25, release=1.2), 4.0)
-    m.add(s.sine("G1", dur=5.0, amp=0.18, attack=0.6, release=2.4), 7.0)
-    # title: statement
-    for t, n, pan in [(0.30, "D5", -0.2), (0.62, "A5", 0.1), (0.94, "F#5", -0.1), (1.26, "E5", 0.15)]:
-        m.add(s.bell(n, dur=2.4, amp=0.26, decay=1.1), t, pan)
-    # question: answer phrase, left open on E6
-    for t, n, pan in [(1.40, "B4", 0.2), (1.72, "D5", -0.1), (2.04, "F#5", 0.15), (2.36, "A5", -0.15)]:
-        m.add(s.bell(n, dur=2.2, amp=0.22, decay=0.9), t, pan)
-    m.add(s.bell("E6", dur=3.2, amp=0.18, decay=1.6, bright=0.7), 2.70, 0.0)
-    # grid: a low bell under the bass swell
-    m.add(s.bell("B3", dur=3.0, amp=0.14, decay=1.4, ratio=2.0, index=1.2), 4.0, 0.0)
-    # arrows: one pluck per arrow, rising and travelling left -> right
-    for i, (t, n) in enumerate(zip(ARROW_T, GLISS)):
-        m.add(s.pluck(n, dur=1.8, amp=0.20 - 0.006 * i, seed=100 + i, brightness=0.55), t, -0.8 + 1.6 * i / 15)
-    # matrix card: soft strummed chord
-    for k, n in enumerate(["D5", "F#5", "A5"]):
-        m.add(s.bell(n, dur=2.6, amp=0.14, decay=1.3, bright=0.6), 6.0 + 0.03 * k, -0.3 + 0.3 * k)
-    # first transformation: two quiet bells, then fade
-    m.add(s.bell("G4", dur=3.0, amp=0.12, decay=1.6, ratio=2.0, index=1.0), 7.0, -0.2)
-    m.add(s.bell("D5", dur=3.0, amp=0.10, decay=1.6, ratio=2.0, index=1.0), 8.0, 0.2)
-    return m.render(reverb=0.38, room=2.6, fade_out=(9.5, 12.2))
+    for k, (b, n, cello, viola, vln2, bass) in enumerate(STRINGS):
+        dur = n * Q + 0.05                                   # legato: each chord overlaps the next by its release
+        first = k == 0
+        for part, (note, pan, amp) in enumerate([(cello, 0.45, 0.075), (viola, 0.15, 0.06), (vln2, -0.35, 0.055),
+                                                  (bass, 0.6, 0.06)]):
+            m.add(s.bowed(note, dur, amp, attack=1.2 if first else 0.12, release=0.35 if k < len(STRINGS) - 1 else 2.0,
+                          seed=40 * k + part, swell=0.25 if n >= 2 else 0.0), b * Q, pan)
+    for b, n, note, vel in MELODY:
+        m.add(s.piano(note, n * Q + 0.1, vel), b * Q, -0.05)
+    for i, note in enumerate(TRILL):
+        m.add(s.piano(note, 0.09, 0.42 if i % 2 else 0.48), (13 + i / 8) * Q, -0.05)
+    for b, n, pattern in ALBERTI:
+        for i in range(int(n * 2)):
+            note = pattern[i % 4]
+            m.add(s.piano(note, Q / 2 + 0.05, 0.30 if i % 4 else 0.36), (b + i / 2) * Q, -0.25)
+    for b, n, notes, vel in LH_CHORDS:
+        for note in notes:
+            m.add(s.piano(note, n * Q + 0.1, vel), b * Q, -0.25)
+    for i, (t, note) in enumerate(zip(ARROW_T, RUN)):     # one note per arrow; the real piano is low-left, high-right
+        m.add(s.piano(note, 1.0 - (t - 5.0), 0.40 + 0.012 * i), t, -0.45 + 0.6 * i / 15)
+    return m.render(reverb=0.30, room=2.2, predelay=0.025, fade_out=(9.5, 12.2))
 
 
 if __name__ == "__main__":
