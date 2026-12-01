@@ -46,11 +46,10 @@ STRING_SECTIONS = {   # instrument -> sustained (vibrato) folder
     "cellos": "vsco2/Strings/Cello Section/susvib",
     "contrabass": "vsco2/Strings/Solo Contrabass/SusVib",
 }
-STRING_SHORT = {      # instrument -> spiccato folder (two round-robin takes per note and layer)
-    "violins": "vsco2/Strings/Violin Section/Spic",
-    "violas": "vsco2/Strings/Viola Section/spic",
-    "cellos": "vsco2/Strings/Cello Section/spic",
-    "contrabass": "vsco2/Strings/Solo Contrabass/Spic",
+STRING_SHORT = {      # articulation -> instrument -> folder (two round-robin takes per note and layer)
+    "spic": {"violins": "vsco2/Strings/Violin Section/Spic", "violas": "vsco2/Strings/Viola Section/spic",
+             "cellos": "vsco2/Strings/Cello Section/spic", "contrabass": "vsco2/Strings/Solo Contrabass/Spic"},
+    "pizz": {"cellos": "vsco2/Strings/Cello Section/pizzT", "contrabass": "vsco2/Strings/Solo Contrabass/Pizz"},
 }
 
 
@@ -113,10 +112,11 @@ def _name_hz(name):
 
 
 @lru_cache(maxsize=None)
-def string_index(instrument: str, short: bool = False):
-    """[(midi_float, layer, take, path)] for one string section and articulation, by measured pitch (cached JSON)."""
-    folder = SAMPLES / (STRING_SHORT if short else STRING_SECTIONS)[instrument]
-    cache = SAMPLES / f"index-{instrument}{'-short' if short else ''}.json"
+def string_index(instrument: str, art: str = "sus"):
+    """[(midi_float, layer, take, path)] for one string section and articulation ("sus", "spic", "pizz"),
+    by measured pitch (cached JSON)."""
+    folder = SAMPLES / (STRING_SECTIONS[instrument] if art == "sus" else STRING_SHORT[art][instrument])
+    cache = SAMPLES / f"index-{instrument}-{art}.json"
     if cache.is_file():
         rows = [tuple(r) for r in json.loads(cache.read_text())]
         if rows and len(rows[0]) == 4:
@@ -193,11 +193,11 @@ def bowed(instrument, note, dur, dyn=0.5, fade_in=0.0, release=0.4):
     return out * shape
 
 
-def short(instrument, note, dyn=0.6, length=0.25, take=1):
-    """A short bowed note (spiccato) by a real string section: soft/loud recordings crossfaded by `dyn`,
-    alternating recorded takes by `take` (1, 2, ...), cut to `length` seconds with a 25 ms bow lift. Stereo."""
+def short(instrument, note, dyn=0.6, length=0.25, take=1, art="spic"):
+    """A short string note — spiccato ("spic") or pizzicato ("pizz") — by a real section: soft/loud recordings
+    crossfaded by `dyn`, alternating recorded takes by `take` (1, 2, ...), cut to `length` s with a 25 ms fade."""
     target = _midi(note)
-    rows = string_index(instrument, short=True)
+    rows = string_index(instrument, art)
     layers = sorted({r[1] for r in rows})
     soft, loud = layers[0], layers[-1]
     n = int(round(length * SR))
