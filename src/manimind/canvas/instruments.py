@@ -40,11 +40,17 @@ LIBRARIES = {
         "licence": "CC0-1.0", "credit": "VSCO-2 Community Edition by Versilian Studios (CC0)"},
 }
 
-STRING_SECTIONS = {   # instrument -> (folder, number of velocity layers we use)
+STRING_SECTIONS = {   # instrument -> sustained (vibrato) folder
     "violins": "vsco2/Strings/Violin Section/susVib",
     "violas": "vsco2/Strings/Viola Section/susvib",
     "cellos": "vsco2/Strings/Cello Section/susvib",
     "contrabass": "vsco2/Strings/Solo Contrabass/SusVib",
+}
+STRING_SHORT = {      # instrument -> spiccato folder (two round-robin takes per note and layer)
+    "violins": "vsco2/Strings/Violin Section/Spic",
+    "violas": "vsco2/Strings/Viola Section/spic",
+    "cellos": "vsco2/Strings/Cello Section/spic",
+    "contrabass": "vsco2/Strings/Solo Contrabass/Spic",
 }
 
 
@@ -70,8 +76,8 @@ def _resample(x, ratio):
 def _pitch(mono, guess_hz):
     """Fundamental near `guess_hz` (octave-safe): the highest candidate whose period still correlates."""
     seg = mono[int(0.6 * SR):int(1.4 * SR)]
-    if len(seg) < 4000:
-        seg = mono[len(mono) // 4: len(mono) // 4 + int(0.5 * SR)]
+    if len(seg) < int(0.5 * SR):                             # short notes: the body just after the attack
+        seg = mono[int(0.03 * SR):int(0.33 * SR)]
     seg = seg - seg.mean()
     n = len(seg)
     spec = np.fft.rfft(seg, 2 * n)
@@ -107,27 +113,45 @@ def _name_hz(name):
 
 
 @lru_cache(maxsize=None)
-def string_index(instrument: str):
-    """[(midi_float, layer, path)] for one string section, built from measured pitches (cached JSON)."""
-    folder = SAMPLES / STRING_SECTIONS[instrument]
-    cache = SAMPLES / f"index-{instrument}.json"
+def string_index(instrument: str, short: bool = False):
+    """[(midi_float, layer, take, path)] for one string section and articulation, by measured pitch (cached JSON)."""
+    folder = SAMPLES / (STRING_SHORT if short else STRING_SECTIONS)[instrument]
+    cache = SAMPLES / f"index-{instrument}{'-short' if short else ''}.json"
     if cache.is_file():
-        return [tuple(r) for r in json.loads(cache.read_text())]
-    rows = []
+        rows = [tuple(r) for r in json.loads(cache.read_text())]
+        if rows and len(rows[0]) == 4:
+            return rows
+    measured = []
     for path in sorted(folder.glob("*.wav")):
         guess = _name_hz(path.stem.split("_", 1)[1] if "_" in path.stem else path.stem)
-        layer = int(re.search(r"_v(\d)", path.stem).group(1)) if re.search(r"_v(\d)", path.stem) else 1
+        lm, rm = re.search(r"_v(\d)", path.stem), re.search(r"_(?:RR|rr)(\d)", path.stem)
         if guess is None:
             continue
         x = _read(path)
-        f = _pitch(x.mean(axis=0), guess)
-        if f is None:
-            continue
-        rows.append((69 + 12 * math.log2(f / 440), layer, str(path.relative_to(SAMPLES))))
+        f = _pitch(x[:, _onset(x):].mean(axis=0), guess)
+        named = 69 + 12 * math.log2(guess / 440)
+        measured.append((named, None if f is None else 69 + 12 * math.log2(f / 440), int(lm.group(1)) if lm else 1,
+                         int(rm.group(1)) if rm else 1, str(path.relative_to(SAMPLES))))
+    # The octave comes from the library's naming convention (one shift for the whole folder, by majority);
+    # the measurement only supplies the fine tuning, and is ignored where it is implausible (> 40 cents).
+    shifts = [round(m - n) for n, m, *_ in measured if m is not None]
+    shift = max(set(shifts), key=shifts.count)
+    rows = []
+    for named, m, layer, take, rel in measured:
+        expect = named + shift
+        fine = 0.0 if m is None else (m - expect) - 12 * round((m - expect) / 12)
+        rows.append((expect + (fine if abs(fine) <= 0.4 else 0.0), layer, take, rel))
     if not rows:
         raise FileNotFoundError(f"no samples for {instrument} in {folder}; download the libraries first")
     cache.write_text(json.dumps(rows, indent=0))
     return rows
+
+
+def _nearest(rows, layer, target, take=1):
+    cand = [r for r in rows if r[1] == layer]
+    best = min(abs(r[0] - target) for r in cand)
+    near = sorted((r for r in cand if abs(r[0] - target) - best < 0.3), key=lambda r: (r[2], r[3]))
+    return near[(take - 1) % len(near)]
 
 
 @lru_cache(maxsize=256)
@@ -154,8 +178,7 @@ def bowed(instrument, note, dur, dyn=0.5, fade_in=0.0, release=0.4):
     for layer, w in ((soft, 1 - dyn), (loud, dyn)) if soft != loud else ((soft, 1.0),):
         if w <= 0:
             continue
-        cand = [r for r in rows if r[1] == layer]
-        m, _, rel = min(cand, key=lambda r: (abs(r[0] - target), r[2]))
+        m, _, _, rel = _nearest(rows, layer, target)
         x = _resample(_load(rel), 2 ** ((m - target) / 12))
         x = x[:, :n]
         if x.shape[1] < n:                                  # longer than the recording: hold its last second
@@ -168,6 +191,26 @@ def bowed(instrument, note, dur, dyn=0.5, fade_in=0.0, release=0.4):
         shape *= k * k * (3 - 2 * k)
     shape[-int(0.01 * SR):] *= np.linspace(1, 0, int(0.01 * SR))
     return out * shape
+
+
+def short(instrument, note, dyn=0.6, length=0.25, take=1):
+    """A short bowed note (spiccato) by a real string section: soft/loud recordings crossfaded by `dyn`,
+    alternating recorded takes by `take` (1, 2, ...), cut to `length` seconds with a 25 ms bow lift. Stereo."""
+    target = _midi(note)
+    rows = string_index(instrument, short=True)
+    layers = sorted({r[1] for r in rows})
+    soft, loud = layers[0], layers[-1]
+    n = int(round(length * SR))
+    out = np.zeros((2, n))
+    for layer, w in ((soft, 1 - dyn), (loud, dyn)) if soft != loud else ((soft, 1.0),):
+        if w <= 0:
+            continue
+        m, _, _, rel = _nearest(rows, layer, target, take)
+        x = _resample(_load(rel), 2 ** ((m - target) / 12))[:, :n]
+        out[:, :x.shape[1]] += w * x
+    k = int(0.025 * SR)
+    out[:, -k:] *= np.linspace(1, 0, k) ** 2
+    return out
 
 
 # ---- piano (Salamander SFZ) ----

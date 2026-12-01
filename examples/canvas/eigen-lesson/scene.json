@@ -29,10 +29,10 @@
  ],
  "music": [
   {
-   "src": "outputs/eigen-canvas-sample-20261127/music-v004/opening.wav",
+   "src": "outputs/manimind-ident-20261201/v001/ident.wav",
    "start": 0.0,
    "gain_db": -1.0
   }
  ],
- "notes": "Opening music: opening_music.py (original Classical-style cue played by recorded instruments: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0 - credit required when published; VSCO-2 CE strings, CC0). Silent preview: no voice yet. Music gain -1 dB suits the silent preview; lower it (about -8 dB) once the voice is mixed in."
+ "notes": "Music: the ManiMind series opening ident (examples/canvas/_series/opening_ident.py; Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0 - credit required when published; VSCO-2 CE strings, CC0). Silent preview: no voice yet. Lower the music (about -8 dB) once the voice is mixed in."
 }

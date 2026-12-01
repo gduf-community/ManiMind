@@ -62,6 +62,8 @@ PYTHONPATH=src manimgl_env/bin/python -m manimind.canvas.render examples/canvas/
 
 流程：组装静音工程 → `hyperframes lint` → `hyperframes render` 出画面 → 配音混入并封装为 `film.mp4` → 确定性检查 → `receipt.json`。输出目录只能新建，已存在就拒绝。
 
+`--span START:END` 只渲染片子的这一段（连同配音、配乐），用于试听开场等局部。
+
 `--check START:END` 只组装这一段（同一份场景代码、同样的片中时刻），用 1 个和 3 个 worker 各渲染一遍 PNG 并逐字节比对。并行 worker 会打乱帧的渲染顺序，比对通过说明画面与渲染顺序无关。每支片至少选一段有公式变形或淡入淡出的时间做检查。
 
 ## 场景必须遵守
@@ -75,6 +77,14 @@ PYTHONPATH=src manimgl_env/bin/python -m manimind.canvas.render examples/canvas/
 ## 配音
 
 完整句子原样按片中时刻放置：不剪、不变速、不压缩、不做动态归一化。整轨只加一个恒定增益，目标 −16 LUFS，真峰值不超过 −1 dBTP，两者冲突时以峰值为准。画面视频流直接复制，不重新编码。HyperFrames 自带的混音会额外抬高约 2.7 dB、导致削波，所以不用。
+
+## 配乐
+
+`scene.json` 里的 `music` 列表（`src`、`start`、`gain_db`）以恒定增益铺在配音下面，和配音直接相加，不做闪避、不做归一化。配乐用真乐器录音采样，由 `src/manimind/canvas/instruments.py` 演奏（来源与许可见 `ai/reference/第三方整合.md`）。
+
+- **系列开场标识曲**：`examples/canvas/_series/opening_ident.py`，所有片子共用，不跟某一课的画面对位。D 小调巴洛克式对位，四音动机 D–A–D–F 是系列的记忆点。
+- **署名**：钢琴采样为 CC BY 3.0，用到它的成片发布时必须署名 Alexander Holm。
+- 采样只下载到 `runtime/cache/samples/`，不入库；钢琴采样逐个按实测音高校到 A4=440 Hz，弦乐的八度按采样库的命名约定确定，音分偏差按实测修正。
 
 ## 状态
 
